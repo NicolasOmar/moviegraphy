@@ -35,22 +35,20 @@ const currentPath = Astro.url.pathname.replace(/(.+)\/$/, '$1')
   <BaseLayout>
     <header transition:persist>
       <nav class="nav">
-        {
-          listOfLinks.map(({ label, page }) => {
-            const isActive = currentPath === page
+        {listOfLinks.map(({ label, page }) => {
+          const isActive = currentPath === page
 
-            return (
-              <a
-                aria-current={isActive ? 'page' : undefined}
-                class="nav__link"
-                class:list={[{ 'nav__link--active': isActive }]}
-                href={page}
-              >
-                {label}
-              </a>
-            )
-          })
-        }
+          return (
+            <a
+              aria-current={isActive ? 'page' : undefined}
+              class="nav__link"
+              class:list={[{ 'nav__link--active': isActive }]}
+              href={page}
+            >
+              {label}
+            </a>
+          )
+        })}
       </nav>
 
       <section class="dropdown">
