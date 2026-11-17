@@ -7,17 +7,13 @@ export const ReactModal: FC = () => {
   const globalModalStatus = useStore($globalConfirmModal)
 
   const handleOk = () => {
-    if (globalModalStatus?.onOk) {
-      globalModalStatus.onOk()
-    }
+    globalModalStatus?.onOk?.()
 
     closeConfirmModal()
   }
 
   const handleCancel = () => {
-    if (globalModalStatus?.onCancel) {
-      globalModalStatus.onCancel()
-    }
+    globalModalStatus?.onCancel?.()
 
     closeConfirmModal()
   }

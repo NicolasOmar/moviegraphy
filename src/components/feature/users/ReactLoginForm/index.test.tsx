@@ -87,10 +87,8 @@ describe('ReactLoginForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Log In' }))
 
-    await waitFor(() =>
-      expect(screen.getByText('Username or Email is required')).toBeInTheDocument()
-    )
-    await waitFor(() => expect(screen.getByText('Password is required')).toBeInTheDocument())
+    expect(await screen.findByText('Username or Email is required')).toBeInTheDocument()
+    expect(await screen.findByText('Password is required')).toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalled()
   })
 })

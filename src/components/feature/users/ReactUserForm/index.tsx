@@ -62,7 +62,7 @@ const userFormInputs: FormConfig<UserFormModel> = [
                 return Promise.resolve()
               }
 
-              return Promise.reject(USER_ERROR_MESSAGES.PASSWORD_MISMATCH)
+              return Promise.reject(new Error(USER_ERROR_MESSAGES.PASSWORD_MISMATCH))
             }
           }
         }
@@ -89,7 +89,7 @@ const userFormInputs: FormConfig<UserFormModel> = [
                 return Promise.resolve()
               }
 
-              return Promise.reject(USER_ERROR_MESSAGES.PASSWORD_MISMATCH)
+              return Promise.reject(new Error(USER_ERROR_MESSAGES.PASSWORD_MISMATCH))
             }
           }
         }

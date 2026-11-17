@@ -14,8 +14,8 @@ import { parseMessageToResponse } from '@ts/parsers'
 import { defineMiddleware } from 'astro:middleware'
 
 const API_PATH = '/api'
-const AUTH_EXEMPT_PAGE_URLS: string[] = [PAGE_URL.LOGIN, PAGE_URL.USERS_CREATE]
-const AUTH_EXEMPT_API_URLS: string[] = [API_URLS.USERS, API_URLS.SESSIONS]
+const AUTH_EXEMPT_PAGE_URLS = new Set<string>([PAGE_URL.LOGIN, PAGE_URL.USERS_CREATE])
+const AUTH_EXEMPT_API_URLS = new Set<string>([API_URLS.SESSIONS, API_URLS.USERS])
 
 /** Query called each time a page or api is requested (is the same concept for Astro, a request)
  * - First, i collects the session token from user's cookies and looks if the session is valid
@@ -42,7 +42,7 @@ export const onRequest = defineMiddleware(
 
     if (url.pathname.startsWith(API_PATH)) {
       const isLoginOrUserCreateEndpoint =
-        AUTH_EXEMPT_API_URLS.includes(url.pathname) && request.method === API_METHODS.POST
+        AUTH_EXEMPT_API_URLS.has(url.pathname) && request.method === API_METHODS.POST
 
       if (!isValidSessionToken && !isLoginOrUserCreateEndpoint) {
         cookies.delete(SESSION_COOKIE_NAME)
@@ -52,7 +52,7 @@ export const onRequest = defineMiddleware(
       return next()
     }
 
-    const isAuthExemptPage = AUTH_EXEMPT_PAGE_URLS.includes(url.pathname)
+    const isAuthExemptPage = AUTH_EXEMPT_PAGE_URLS.has(url.pathname)
 
     if (!isValidSessionToken && !isAuthExemptPage) {
       cookies.delete(SESSION_COOKIE_NAME)

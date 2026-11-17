@@ -59,16 +59,16 @@ describe('ReactActorsPage', () => {
   it('renders one row per actor in dataSource and stores it on context', async () => {
     renderActorsPage(actorMocks)
 
-    await waitFor(() => {
-      actorMocks.forEach(actor => expect(screen.getByText(actor.name)).toBeInTheDocument())
-    })
+    for (const actor of actorMocks) {
+      expect(await screen.findByText(actor.name)).toBeInTheDocument()
+    }
     expect($contextActorList.get()).toEqual(actorMocks)
   })
 
   it('opens the view modal with the actor details when the view button is clicked', async () => {
     const user = userEvent.setup()
     renderActorsPage(actorMocks)
-    await waitFor(() => expect(screen.getByText(actorMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const viewButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW })
@@ -80,7 +80,7 @@ describe('ReactActorsPage', () => {
   it('filters the list by the search input and shows the no-search-results message when nothing matches', async () => {
     const user = userEvent.setup()
     renderActorsPage(actorMocks)
-    await waitFor(() => expect(screen.getByText(actorMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
 
     await user.type(screen.getByRole('textbox'), actorMocks[0].name)
 
@@ -99,7 +99,7 @@ describe('ReactActorsPage', () => {
   it('creates an actor via a POST request and shows a success notification', async () => {
     const user = userEvent.setup()
     renderActorsPage(actorMocks)
-    await waitFor(() => expect(screen.getByText(actorMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '+ New Actor' }))
     await user.type(await screen.findByLabelText('Name'), 'Laurence')
@@ -129,7 +129,7 @@ describe('ReactActorsPage', () => {
       })
     )
     renderActorsPage(actorMocks)
-    await waitFor(() => expect(screen.getByText(actorMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '+ New Actor' }))
     await user.type(await screen.findByLabelText('Name'), 'Laurence')
@@ -152,7 +152,7 @@ describe('ReactActorsPage', () => {
   it('shows a form-error notification when the create form is submitted with an empty name', async () => {
     const user = userEvent.setup()
     renderActorsPage(actorMocks)
-    await waitFor(() => expect(screen.getByText(actorMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '+ New Actor' }))
     await screen.findByLabelText('Name')

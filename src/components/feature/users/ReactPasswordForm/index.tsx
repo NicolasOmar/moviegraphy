@@ -44,7 +44,7 @@ const passwordChangeInputs: FormConfig<PasswordUpdateFormModel> = [
                 return Promise.resolve()
               }
 
-              return Promise.reject(USER_ERROR_MESSAGES.PASSWORD_MISMATCH)
+              return Promise.reject(new Error(USER_ERROR_MESSAGES.PASSWORD_MISMATCH))
             }
           }
         }
@@ -71,7 +71,7 @@ const passwordChangeInputs: FormConfig<PasswordUpdateFormModel> = [
                 return Promise.resolve()
               }
 
-              return Promise.reject(USER_ERROR_MESSAGES.PASSWORD_MISMATCH)
+              return Promise.reject(new Error(USER_ERROR_MESSAGES.PASSWORD_MISMATCH))
             }
           }
         }

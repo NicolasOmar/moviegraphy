@@ -1,5 +1,3 @@
-const API_ROUTE_BASE = '/api'
-
 export enum API_METHODS {
   DELETE = 'DELETE',
   GET = 'GET',
@@ -7,22 +5,13 @@ export enum API_METHODS {
   POST = 'POST'
 }
 
-enum API_ENTITIES {
-  ACTORS = 'actors',
-  GENRES = 'genres',
-  MOVIE = 'movies',
-  PASSWORDS = 'passwords',
-  SESSIONS = 'sessions',
-  USERS = 'users'
-}
-
 export enum API_URLS {
-  ACTORS = `${API_ROUTE_BASE}/${API_ENTITIES.ACTORS}`,
-  GENRES = `${API_ROUTE_BASE}/${API_ENTITIES.GENRES}`,
-  MOVIES = `${API_ROUTE_BASE}/${API_ENTITIES.MOVIE}`,
-  PASSWORDS = `${API_ROUTE_BASE}/${API_ENTITIES.PASSWORDS}`,
-  SESSIONS = `${API_ROUTE_BASE}/${API_ENTITIES.SESSIONS}`,
-  USERS = `${API_ROUTE_BASE}/${API_ENTITIES.USERS}`
+  ACTORS = '/api/actors',
+  GENRES = '/api/genres',
+  MOVIES = '/api/movies',
+  PASSWORDS = '/api/passwords',
+  SESSIONS = '/api/sessions',
+  USERS = '/api/users'
 }
 
 export enum HTTP_STATUS {

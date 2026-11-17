@@ -18,11 +18,11 @@ export const ReactModalView = () => {
       title={globalViewModalStatus.title}
     >
       <Space orientation="vertical">
-        {Object.entries(globalViewModalStatus.content).map(([key, value], contentI) => {
+        {Object.entries(globalViewModalStatus.content).map(([key, value]) => {
           const displayValue = value instanceof Date ? value.toLocaleDateString() : String(value)
 
           return (
-            <Space key={contentI}>
+            <Space key={key}>
               <p>{key}:</p>
               <p>{displayValue}</p>
             </Space>

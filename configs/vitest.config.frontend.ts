@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 
 import { defineConfig } from 'vitest/config'
 
-import { sharedAlias } from './vitest.shared'
+import { sharedAlias } from './vitest.shared.ts'
 
 export default defineConfig({
   resolve: {

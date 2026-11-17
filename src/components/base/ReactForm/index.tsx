@@ -44,8 +44,8 @@ export const ReactForm = <UserDefinedEntity,>({
 }: ReactFormProps<UserDefinedEntity>): React.ReactElement => {
   const memoizedInputs = useMemo(
     () =>
-      formInputs.map(({ config, type }, _inputIndex) => {
-        const inputKey = `user-form-${_inputIndex}`
+      formInputs.map(({ config, type }) => {
+        const inputKey = `user-form-${String(config.name)}`
         const customConfig = {
           ...config,
           isDisabled: isLoading
@@ -87,7 +87,7 @@ export const ReactForm = <UserDefinedEntity,>({
     () => (
       <Form.Item>
         <Flex gap="medium">
-          {formButtons.map((_buttonConfig, _buttonIndex) => {
+          {formButtons.map(_buttonConfig => {
             const buttonChild = React.isValidElement(_buttonConfig.children)
               ? _buttonConfig.children
               : _buttonConfig.title
@@ -96,7 +96,7 @@ export const ReactForm = <UserDefinedEntity,>({
               <Button
                 disabled={isLoading}
                 htmlType={_buttonConfig.htmlType}
-                key={`button-form-${_buttonIndex}`}
+                key={`button-form-${_buttonConfig.htmlType}-${_buttonConfig.type}-${_buttonConfig.title ?? ''}`}
                 onClick={_buttonConfig.onClick}
                 type={_buttonConfig.type}
               >

@@ -51,16 +51,16 @@ describe('ReactGenrePage', () => {
   it('renders one row per genre in dataSource and stores it on context', async () => {
     render(<ReactGenrePage columns={columns} dataSource={genreMocks} />)
 
-    await waitFor(() => {
-      genreMocks.forEach(genre => expect(screen.getByText(genre.name)).toBeInTheDocument())
-    })
+    for (const genre of genreMocks) {
+      expect(await screen.findByText(genre.name)).toBeInTheDocument()
+    }
     expect($contextGenreList.get()).toEqual(genreMocks)
   })
 
   it('selects a genre for editing when its edit button is clicked', async () => {
     const user = userEvent.setup()
     render(<ReactGenrePage columns={columns} dataSource={genreMocks} />)
-    await waitFor(() => expect(screen.getByText(genreMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const editButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.EDIT })
@@ -72,7 +72,7 @@ describe('ReactGenrePage', () => {
   it('deletes a genre via a DELETE request and clears the selection', async () => {
     const user = userEvent.setup()
     render(<ReactGenrePage columns={columns} dataSource={genreMocks} />)
-    await waitFor(() => expect(screen.getByText(genreMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const deleteButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE })
@@ -93,7 +93,7 @@ describe('ReactGenrePage', () => {
       new Response(JSON.stringify({ message: 'Genre is referenced elsewhere' }), { status: 409 })
     )
     render(<ReactGenrePage columns={columns} dataSource={genreMocks} />)
-    await waitFor(() => expect(screen.getByText(genreMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const deleteButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE })
@@ -112,7 +112,7 @@ describe('ReactGenrePage', () => {
     const user = userEvent.setup()
     const genreWithMovies = { ...genreMocks[0], moviesAmount: 3 }
     render(<ReactGenrePage columns={columns} dataSource={[genreWithMovies]} />)
-    await waitFor(() => expect(screen.getByText(genreWithMovies.name)).toBeInTheDocument())
+    expect(await screen.findByText(genreWithMovies.name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const deleteButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE })
@@ -143,7 +143,7 @@ describe('ReactGenrePage', () => {
     const user = userEvent.setup()
     const genreWithMovies = { ...genreMocks[0], moviesAmount: 3 }
     render(<ReactGenrePage columns={columns} dataSource={[genreWithMovies]} />)
-    await waitFor(() => expect(screen.getByText(genreWithMovies.name)).toBeInTheDocument())
+    expect(await screen.findByText(genreWithMovies.name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const deleteButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE })
@@ -163,7 +163,7 @@ describe('ReactGenrePage', () => {
   it('filters the list by the search input and shows the no-search-results message when nothing matches', async () => {
     const user = userEvent.setup()
     render(<ReactGenrePage columns={columns} dataSource={genreMocks} />)
-    await waitFor(() => expect(screen.getByText('Sci-Fi')).toBeInTheDocument())
+    expect(await screen.findByText('Sci-Fi')).toBeInTheDocument()
 
     await user.type(screen.getByRole('textbox'), 'Com')
 
@@ -186,7 +186,7 @@ describe('ReactGenrePage', () => {
       new Response(JSON.stringify({ message: newGenre }), { status: 200 })
     )
     renderGenrePage(genreMocks)
-    await waitFor(() => expect(screen.getByText('Sci-Fi')).toBeInTheDocument())
+    expect(await screen.findByText('Sci-Fi')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '+ New Genre' }))
     await user.type(await screen.findByLabelText('Name'), 'Horror')
@@ -198,7 +198,7 @@ describe('ReactGenrePage', () => {
         expect.objectContaining({ body: expect.any(FormData), method: 'POST' })
       )
     )
-    await waitFor(() => expect(screen.getByText('Horror')).toBeInTheDocument())
+    expect(await screen.findByText('Horror')).toBeInTheDocument()
     expect($globalNotifications.get()).toEqual({ content: 'Genre created', type: 'success' })
   })
 
@@ -210,7 +210,7 @@ describe('ReactGenrePage', () => {
       })
     )
     renderGenrePage(genreMocks)
-    await waitFor(() => expect(screen.getByText('Sci-Fi')).toBeInTheDocument())
+    expect(await screen.findByText('Sci-Fi')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '+ New Genre' }))
     await user.type(await screen.findByLabelText('Name'), 'Sci-Fi')
@@ -228,7 +228,7 @@ describe('ReactGenrePage', () => {
   it('updates a genre via a PATCH request, replacing it in the list and clearing the selection', async () => {
     const user = userEvent.setup()
     renderGenrePage(genreMocks)
-    await waitFor(() => expect(screen.getByText(genreMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const editButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.EDIT })
@@ -246,7 +246,7 @@ describe('ReactGenrePage', () => {
         expect.objectContaining({ body: expect.any(FormData), method: 'PATCH' })
       )
     )
-    await waitFor(() => expect(screen.getByText('Sci-Fi Updated')).toBeInTheDocument())
+    expect(await screen.findByText('Sci-Fi Updated')).toBeInTheDocument()
     expect($contextSelectedGenre.get()).toBeNull()
     expect($globalNotifications.get()).toEqual({
       content: "Genre 'Sci-Fi Updated' updated",
@@ -262,7 +262,7 @@ describe('ReactGenrePage', () => {
       })
     )
     renderGenrePage(genreMocks)
-    await waitFor(() => expect(screen.getByText(genreMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const editButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.EDIT })
@@ -286,7 +286,7 @@ describe('ReactGenrePage', () => {
   it('shows a form-error notification when the create form is submitted with an empty name', async () => {
     const user = userEvent.setup()
     renderGenrePage(genreMocks)
-    await waitFor(() => expect(screen.getByText('Sci-Fi')).toBeInTheDocument())
+    expect(await screen.findByText('Sci-Fi')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '+ New Genre' }))
     await screen.findByLabelText('Name')

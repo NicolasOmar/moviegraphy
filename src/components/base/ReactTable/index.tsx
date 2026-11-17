@@ -6,7 +6,5 @@ export interface ReactTableProps<T> {
 }
 
 export const ReactTable = <T,>({ columns, dataSource }: ReactTableProps<T>) => {
-  return dataSource && dataSource.length ? (
-    <Table columns={columns} dataSource={dataSource} />
-  ) : null
+  return dataSource?.length ? <Table columns={columns} dataSource={dataSource} /> : null
 }

@@ -158,7 +158,7 @@ export const findUserBySession: GetOne<string, string> = async _sessionToken => 
       where: { token: hashedToken }
     })
 
-    if (!loggedSession || !loggedSession.userId) {
+    if (!loggedSession?.userId) {
       throw new HttpError(HTTP_STATUS.BAD_REQUEST, USER_ERROR_MESSAGES.INVALID_CREDENTIALS)
     }
 

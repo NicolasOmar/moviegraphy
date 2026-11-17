@@ -51,16 +51,16 @@ describe('ReactMoviePage', () => {
   it('renders one row per movie in dataSource and stores it on context', async () => {
     renderMoviePage(movieMocks)
 
-    await waitFor(() => {
-      movieMocks.forEach(movie => expect(screen.getByText(movie.name)).toBeInTheDocument())
-    })
+    for (const movie of movieMocks) {
+      expect(await screen.findByText(movie.name)).toBeInTheDocument()
+    }
     expect($contextMovieList.get()).toEqual(movieMocks)
   })
 
   it('opens the view modal with the movie details when the view button is clicked', async () => {
     const user = userEvent.setup()
     renderMoviePage(movieMocks)
-    await waitFor(() => expect(screen.getByText(movieMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const viewButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW })
@@ -73,7 +73,7 @@ describe('ReactMoviePage', () => {
   it('filters the list by the search input and shows the no-search-results message when nothing matches', async () => {
     const user = userEvent.setup()
     renderMoviePage(movieMocks)
-    await waitFor(() => expect(screen.getByText(movieMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
 
     await user.type(screen.getByRole('textbox'), 'Amelie')
 
@@ -96,7 +96,7 @@ describe('ReactMoviePage', () => {
       new Response(JSON.stringify({ message: newMovie }), { status: 200 })
     )
     renderMoviePage(movieMocks)
-    await waitFor(() => expect(screen.getByText(movieMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '+ New Movie' }))
     await user.type(await screen.findByLabelText('Name'), 'John Wick')
@@ -110,7 +110,7 @@ describe('ReactMoviePage', () => {
         expect.objectContaining({ body: expect.any(FormData), method: 'POST' })
       )
     )
-    await waitFor(() => expect(screen.getByText('John Wick')).toBeInTheDocument())
+    expect(await screen.findByText('John Wick')).toBeInTheDocument()
     expect($globalNotifications.get()).toEqual({ content: 'Movie created', type: 'success' })
   })
 
@@ -122,7 +122,7 @@ describe('ReactMoviePage', () => {
       })
     )
     renderMoviePage(movieMocks)
-    await waitFor(() => expect(screen.getByText(movieMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '+ New Movie' }))
     await user.type(await screen.findByLabelText('Name'), 'The Matrix')
@@ -146,7 +146,7 @@ describe('ReactMoviePage', () => {
       new Response(JSON.stringify({ message: movieToUpdate }), { status: 200 })
     )
     renderMoviePage(movieMocks)
-    await waitFor(() => expect(screen.getByText(movieMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const editButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.EDIT })
@@ -170,7 +170,7 @@ describe('ReactMoviePage', () => {
         expect.objectContaining({ body: expect.any(FormData), method: 'PATCH' })
       )
     )
-    await waitFor(() => expect(screen.getByText('The Matrix Updated')).toBeInTheDocument())
+    expect(await screen.findByText('The Matrix Updated')).toBeInTheDocument()
     expect($globalNotifications.get()).toEqual({
       content: "Movie 'The Matrix Updated' updated",
       type: 'success'
@@ -183,7 +183,7 @@ describe('ReactMoviePage', () => {
       new Response(JSON.stringify({ message: 'Movie not found' }), { status: 404 })
     )
     renderMoviePage(movieMocks)
-    await waitFor(() => expect(screen.getByText(movieMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const editButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.EDIT })
@@ -198,7 +198,7 @@ describe('ReactMoviePage', () => {
   it('deletes a movie via a DELETE request and removes it from the list', async () => {
     const user = userEvent.setup()
     renderMoviePage(movieMocks)
-    await waitFor(() => expect(screen.getByText(movieMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const deleteButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE })
@@ -220,7 +220,7 @@ describe('ReactMoviePage', () => {
       new Response(JSON.stringify({ message: 'Movie is referenced elsewhere' }), { status: 409 })
     )
     renderMoviePage(movieMocks)
-    await waitFor(() => expect(screen.getByText(movieMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const deleteButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE })
@@ -238,7 +238,7 @@ describe('ReactMoviePage', () => {
   it('shows a form-error notification when the create form is submitted with an empty name', async () => {
     const user = userEvent.setup()
     renderMoviePage(movieMocks)
-    await waitFor(() => expect(screen.getByText(movieMocks[0].name)).toBeInTheDocument())
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '+ New Movie' }))
     await screen.findByLabelText('Name')
