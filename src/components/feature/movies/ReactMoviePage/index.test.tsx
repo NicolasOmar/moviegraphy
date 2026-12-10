@@ -5,10 +5,11 @@ import { $contextMovieList, $contextSelectedMovie } from '@store/movies'
 import { $globalNotifications } from '@store/notifications'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { API_URLS, COMMON_LABELS } from '@ts/constants'
+import { API_URLS, COMMON_LABELS, MOVIE_LABELS } from '@ts/constants'
 import { genreMocks, movieMocks } from '@ts/mocks'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { movieFormTitle } from './configs'
 import { ReactMoviePage } from './index'
 
 const columns = [{ dataIndex: 'name', title: 'Name' }]
@@ -87,6 +88,16 @@ describe('ReactMoviePage', () => {
       screen.getByText('There are no registered movies based on your search')
     ).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('opens the create form with the movie form title', async () => {
+    const user = userEvent.setup()
+    renderMoviePage(movieMocks)
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: MOVIE_LABELS.NEW_BTN }))
+
+    expect(await screen.findByText(movieFormTitle)).toBeInTheDocument()
   })
 
   it('creates a movie via a POST request and adds it to the list', async () => {

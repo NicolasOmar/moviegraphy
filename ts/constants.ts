@@ -67,6 +67,10 @@ export enum ACTOR_LABELS {
   TITLE = 'List of Actors'
 }
 
+export enum ACTOR_SUCCESS_MESSAGES {
+  CREATE = 'Actor created'
+}
+
 export enum COMMON_ERROR_MESSAGES {
   FORM_ERRORS = 'Check the form messages'
 }
@@ -79,7 +83,7 @@ export enum COMMON_LABELS {
   NEW_BTN = 'Create a new one',
   OPTIONS = 'Options',
   SEARCH_BY_NAME = 'Search by name',
-  VIEW = 'VIEW'
+  VIEW = 'View'
 }
 
 export enum GENRE_LABELS {

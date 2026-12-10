@@ -2,8 +2,7 @@ import type { GenresModel, MoviesModel } from '@models'
 import type { MovieFormModel, MovieWithGenresModel } from '@ts/types/entities'
 import type { FormConfig, FormHookProps } from '@ts/types/forms'
 
-import { actorFormTitle } from '@feature-components/actors/ReactActorsPage/configs'
-import { movieFormInputs } from '@feature-components/movies/ReactMoviePage/configs'
+import { movieFormInputs, movieFormTitle } from '@feature-components/movies/ReactMoviePage/configs'
 import { useStore } from '@nanostores/react'
 import { $globalLoading, setGlobalLoadingState } from '@store/loading'
 import { callFormModal, callViewModal } from '@store/modals'
@@ -170,7 +169,7 @@ export const useMovieForm = ({ genreList }: ReactMovieFormProps): FormHookProps<
       form: {
         formInputs: memoizedFormInputs,
         formInstance: movieForm,
-        formTitle: actorFormTitle,
+        formTitle: movieFormTitle,
         isLoading: isSystemLoading,
         onSubmit: handleMovieSubmit,
         onSubmitFailed: publishFormError

@@ -4,11 +4,12 @@ import type { FormHookProps } from '@ts/types/forms'
 
 import { actorFormInputs, actorFormTitle } from '@feature-components/actors/ReactActorsPage/configs'
 import { useStore } from '@nanostores/react'
-import { $globalLoading } from '@store/loading'
+import { addActorToListContext } from '@store/actors'
+import { $globalLoading, setGlobalLoadingState } from '@store/loading'
 import { callFormModal, callViewModal } from '@store/modals'
 import { publishNotification } from '@store/notifications'
-import { API_METHODS, API_URLS, HTTP_STATUS } from '@ts/constants'
-import { fetchWithAuth } from '@ts/helpers'
+import { ACTOR_SUCCESS_MESSAGES, API_METHODS, API_URLS, HTTP_STATUS } from '@ts/constants'
+import { fetchWithAuth, publishFormError } from '@ts/helpers'
 import {
   parseModelToFormData,
   parseResponseErrorToMessage,
@@ -57,10 +58,9 @@ export const useActorForm = ({
     return parsedInputConfig
   }, [genderList, countryList])
 
-  const handleFailedActorSubmit = () =>
-    publishNotification({ content: 'Check the form messages', type: 'error' })
-
   const handleActorCreate = async (_actorToSubmit: ActorFormModel) => {
+    setGlobalLoadingState(true)
+
     const actorFormData = parseModelToFormData({
       ..._actorToSubmit,
       deadDate: _actorToSubmit.deadDate ?? null
@@ -74,10 +74,14 @@ export const useActorForm = ({
       const errorMessage = await parseResponseErrorToMessage(actorCreateResponse)
       publishNotification({ content: errorMessage, type: 'error' })
     } else {
-      await parseResponseMessageToEntity<ActorsModel>(actorCreateResponse)
+      const newActor = await parseResponseMessageToEntity<ActorsModel>(actorCreateResponse)
 
-      publishNotification({ content: 'Actor created', type: 'success' })
+      actorForm.resetFields()
+      addActorToListContext(newActor)
+      publishNotification({ content: ACTOR_SUCCESS_MESSAGES.CREATE, type: 'success' })
     }
+
+    setGlobalLoadingState(false)
   }
 
   const invokeActorForm = () => {
@@ -88,7 +92,7 @@ export const useActorForm = ({
         formTitle: actorFormTitle,
         isLoading: isSystemLoading,
         onSubmit: handleActorCreate,
-        onSubmitFailed: handleFailedActorSubmit
+        onSubmitFailed: publishFormError
       }
     })
   }

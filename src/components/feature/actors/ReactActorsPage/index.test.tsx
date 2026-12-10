@@ -96,8 +96,20 @@ describe('ReactActorsPage', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('creates an actor via a POST request and shows a success notification', async () => {
+  it('creates an actor via a POST request, adds it to the list and resets the form', async () => {
     const user = userEvent.setup()
+    const newActor = {
+      ...actorMocks[0],
+      id: 'new-actor-id',
+      lastName: 'Fishburne',
+      name: 'Laurence'
+    }
+    let resolveCreate: (_response: Response) => void = () => undefined
+    vi.mocked(fetch).mockReturnValueOnce(
+      new Promise<Response>(_resolve => {
+        resolveCreate = _resolve
+      })
+    )
     renderActorsPage(actorMocks)
     expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
 
@@ -116,16 +128,30 @@ describe('ReactActorsPage', () => {
         expect.objectContaining({ body: expect.any(FormData), method: 'POST' })
       )
     )
+    expect($globalLoading.get()).toBe(true)
+
+    resolveCreate(new Response(JSON.stringify({ message: newActor }), { status: 200 }))
+
     await waitFor(() =>
       expect($globalNotifications.get()).toEqual({ content: 'Actor created', type: 'success' })
     )
+    expect($globalLoading.get()).toBe(false)
+    expect($contextActorList.get().map(({ id }) => id)).toEqual([
+      ...actorMocks.map(({ id }) => id),
+      newActor.id
+    ])
+    expect(await screen.findByText('Laurence')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '+ New Actor' }))
+    expect(await screen.findByLabelText('Name')).toHaveValue('')
   })
 
   it('shows an error notification and does not close the form when actor creation fails', async () => {
     const user = userEvent.setup()
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify({ message: 'A actor with this name already exists' }), {
-        status: 409
+    let resolveCreate: (_response: Response) => void = () => undefined
+    vi.mocked(fetch).mockReturnValueOnce(
+      new Promise<Response>(_resolve => {
+        resolveCreate = _resolve
       })
     )
     renderActorsPage(actorMocks)
@@ -140,12 +166,22 @@ describe('ReactActorsPage', () => {
     await user.click(await screen.findByTitle(countryMocks[0].name))
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect($globalLoading.get()).toBe(true)
+
+    resolveCreate(
+      new Response(JSON.stringify({ message: 'A actor with this name already exists' }), {
+        status: 409
+      })
+    )
+
     await waitFor(() =>
       expect($globalNotifications.get()).toEqual({
         content: 'A actor with this name already exists',
         type: 'error'
       })
     )
+    expect($globalLoading.get()).toBe(false)
     expect($contextActorList.get()).toEqual(actorMocks)
   })
 

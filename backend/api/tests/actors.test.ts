@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockReset } from 'vitest-mock-extended'
 
 import prisma from '../../prisma'
-import { createActor } from '../actors'
+import { createActor, getActorsList } from '../actors'
 
 vi.mock('../../prisma', () => import('../mocks/prisma'))
 
@@ -128,5 +128,27 @@ describe('createActor', () => {
         name: actor.name
       })
     ).rejects.toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'connection refused'))
+  })
+})
+
+describe('getActorsList', () => {
+  it('returns only the actors owned by the logged user', async () => {
+    mockedPrisma.actors.findMany.mockResolvedValue(actorMocks)
+
+    const result = await getActorsList(actorMocks[0].userId)
+
+    expect(mockedPrisma.actors.findMany).toHaveBeenCalledWith({
+      where: { userId: actorMocks[0].userId }
+    })
+    expect(result).toEqual(actorMocks)
+  })
+
+  it('wraps a rejection from actors.findMany into a 500 HttpError carrying the original message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.actors.findMany.mockRejectedValue(new Error('connection lost'))
+
+    await expect(getActorsList(actorMocks[0].userId)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'connection lost')
+    )
   })
 })
