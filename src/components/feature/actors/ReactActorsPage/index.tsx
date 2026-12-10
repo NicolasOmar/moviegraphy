@@ -1,6 +1,7 @@
 import type { ReactTableProps } from '@base-components/ReactTable'
 import type { ActorsModel, CountriesModel, GendersModel } from '@models'
 
+import { SearchOutlined } from '@ant-design/icons'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
 import { useActorForm } from '@hooks/useActorForm'
 import { useStore } from '@nanostores/react'
@@ -36,7 +37,7 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
       render: (_singleActor: ActorsModel) => (
         <>
           <Button disabled={isLoading} onClick={() => handleView(_singleActor)}>
-            {COMMON_LABELS.VIEW}
+            <SearchOutlined />
           </Button>
           {/* <Button disabled={isLoading} onClick={() => handleUpdate(_singleActor)}>
             {COMMON_LABELS.EDIT}
