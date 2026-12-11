@@ -1,7 +1,9 @@
 import type { GenreWithMovieAmount } from '@ts-types/entities'
 
+import { DeleteOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons'
 import { type ReactTableProps } from '@base-components/ReactTable'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
+import { ReactIconButton } from '@composed-components/ReactIconButton'
 import { useGenreForm } from '@hooks/useGenreForm'
 import { useStore } from '@nanostores/react'
 import { $contextGenreList, setGenreListOnContext } from '@store/genres'
@@ -33,15 +35,25 @@ export const ReactGenrePage: FC<ReactTableProps<GenreWithMovieAmount>> = ({
       key: 'options',
       render: (_singleGenre: GenreWithMovieAmount) => (
         <>
-          <Button disabled={isLoading} onClick={() => handleView(_singleGenre)}>
-            {COMMON_LABELS.VIEW}
-          </Button>
-          <Button disabled={isLoading} onClick={() => handleUpdate(_singleGenre)}>
-            {COMMON_LABELS.EDIT}
-          </Button>
-          <Button disabled={isLoading} onClick={() => handleDelete(_singleGenre)}>
-            {COMMON_LABELS.DELETE}
-          </Button>
+          <ReactIconButton
+            disabled={isLoading}
+            icon={<EyeOutlined />}
+            label={COMMON_LABELS.VIEW}
+            onClick={() => handleView(_singleGenre)}
+          />
+          <ReactIconButton
+            disabled={isLoading}
+            icon={<EditOutlined />}
+            label={COMMON_LABELS.EDIT}
+            onClick={() => handleUpdate(_singleGenre)}
+          />
+          <ReactIconButton
+            danger
+            disabled={isLoading}
+            icon={<DeleteOutlined />}
+            label={COMMON_LABELS.DELETE}
+            onClick={() => handleDelete(_singleGenre)}
+          />
         </>
       ),
       title: COMMON_LABELS.OPTIONS

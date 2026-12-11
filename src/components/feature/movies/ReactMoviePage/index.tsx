@@ -1,7 +1,9 @@
 import type { ReactTableProps } from '@base-components/ReactTable'
 import type { GenresModel, MoviesModel } from '@models'
 
+import { DeleteOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
+import { ReactIconButton } from '@composed-components/ReactIconButton'
 import { useMovieForm } from '@hooks/useMovieForm'
 import { useStore } from '@nanostores/react'
 import { $contextMovieList, setMovieListOnContext } from '@store/movies'
@@ -34,15 +36,25 @@ export const ReactMoviePage: FC<ReactMoviePageProps> = ({ columns, dataSource, g
       key: 'options',
       render: (_singleMovie: MoviesModel) => (
         <>
-          <Button disabled={isLoading} onClick={() => handleView(_singleMovie)}>
-            {COMMON_LABELS.VIEW}
-          </Button>
-          <Button disabled={isLoading} onClick={() => handleUpdate(_singleMovie)}>
-            {COMMON_LABELS.EDIT}
-          </Button>
-          <Button disabled={isLoading} onClick={() => handleDelete(_singleMovie)}>
-            {COMMON_LABELS.DELETE}
-          </Button>
+          <ReactIconButton
+            disabled={isLoading}
+            icon={<EyeOutlined />}
+            label={COMMON_LABELS.VIEW}
+            onClick={() => handleView(_singleMovie)}
+          />
+          <ReactIconButton
+            disabled={isLoading}
+            icon={<EditOutlined />}
+            label={COMMON_LABELS.EDIT}
+            onClick={() => handleUpdate(_singleMovie)}
+          />
+          <ReactIconButton
+            danger
+            disabled={isLoading}
+            icon={<DeleteOutlined />}
+            label={COMMON_LABELS.DELETE}
+            onClick={() => handleDelete(_singleMovie)}
+          />
         </>
       ),
       title: COMMON_LABELS.OPTIONS

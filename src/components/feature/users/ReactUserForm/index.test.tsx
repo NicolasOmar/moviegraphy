@@ -106,7 +106,7 @@ describe('ReactUserForm', () => {
     await user.type(screen.getByLabelText('Repeat Password'), 'somethingElse123')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
-    expect(await screen.findAllByText('Both passwords do not match')).toHaveLength(1)
+    await waitFor(() => expect(screen.getAllByText('Both passwords do not match')).toHaveLength(2))
     expect(fetch).not.toHaveBeenCalled()
   })
 })

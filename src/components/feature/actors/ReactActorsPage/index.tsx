@@ -1,8 +1,9 @@
 import type { ReactTableProps } from '@base-components/ReactTable'
 import type { ActorsModel, CountriesModel, GendersModel } from '@models'
 
-import { SearchOutlined } from '@ant-design/icons'
+import { EyeOutlined } from '@ant-design/icons'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
+import { ReactIconButton } from '@composed-components/ReactIconButton'
 import { useActorForm } from '@hooks/useActorForm'
 import { useStore } from '@nanostores/react'
 import { $contextActorList, setActorListOnContext } from '@store/actors'
@@ -36,15 +37,25 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
       key: 'options',
       render: (_singleActor: ActorsModel) => (
         <>
-          <Button disabled={isLoading} onClick={() => handleView(_singleActor)}>
-            <SearchOutlined />
-          </Button>
-          {/* <Button disabled={isLoading} onClick={() => handleUpdate(_singleActor)}>
-            {COMMON_LABELS.EDIT}
-          </Button>
-          <Button disabled={isLoading} onClick={() => handleDelete(_singleActor)}>
-            {COMMON_LABELS.DELETE}
-          </Button> */}
+          <ReactIconButton
+            disabled={isLoading}
+            icon={<EyeOutlined />}
+            label={COMMON_LABELS.VIEW}
+            onClick={() => handleView(_singleActor)}
+          />
+          {/* <ReactIconButton
+            disabled={isLoading}
+            icon={<EditOutlined />}
+            label={COMMON_LABELS.EDIT}
+            onClick={() => handleUpdate(_singleActor)}
+          />
+          <ReactIconButton
+            danger
+            disabled={isLoading}
+            icon={<DeleteOutlined />}
+            label={COMMON_LABELS.DELETE}
+            onClick={() => handleDelete(_singleActor)}
+          /> */}
         </>
       ),
       title: COMMON_LABELS.OPTIONS
