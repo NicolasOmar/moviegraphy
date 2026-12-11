@@ -29,7 +29,7 @@ export const parseFormDataToModel = <UserDefinedModel extends object>(
 ): UserDefinedModel => {
   return Array.from(_formData.entries()).reduce((_finalModel, [_formDataKey, _formDataValue]) => {
     const parsedFormDataValue =
-      _formDataValue === 'null' ? null : _formDataValue === 'undefined' ? null : _formDataValue
+      _formDataValue === 'null' || _formDataValue === 'undefined' ? null : _formDataValue
 
     return {
       ..._finalModel,
@@ -120,7 +120,7 @@ export const parseMessageToResponse = <T>(
  * @param _error - The error to be handled
  * @returns A `Response` object to ha handled to the front-end
  */
-export const parseHttpErrorToResponse = (_error: HttpError | unknown): Response => {
+export const parseHttpErrorToResponse = (_error: unknown): Response => {
   if (_error instanceof HttpError) {
     return parseMessageToResponse(_error.message, _error.status)
   }
@@ -140,10 +140,7 @@ export const parseHttpErrorToResponse = (_error: HttpError | unknown): Response 
  * @param _apiPath - A string path to trace, locate and debug the issue at the `backend/api` level
  * @returns An `HttpError` object to be handled by `/pages/api` responses
  */
-export const parseApiErrorToHttpError = (
-  _error: HttpError | unknown,
-  _apiPath: string
-): HttpError => {
+export const parseApiErrorToHttpError = (_error: unknown, _apiPath: string): HttpError => {
   console.error(_apiPath, { error: _error })
 
   if (_error instanceof HttpError) {

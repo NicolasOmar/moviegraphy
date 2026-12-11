@@ -40,14 +40,12 @@ async function main() {
 
   console.log({ seededCountries, seededGenders })
 }
-main()
-  .then(async () => {
-    await prisma.$disconnect()
-    await pool.end()
-  })
-  .catch(async e => {
-    console.error(e)
-    await prisma.$disconnect()
-    await pool.end()
-    process.exit(1)
-  })
+try {
+  await main()
+} catch (_seedError) {
+  console.error(_seedError)
+  process.exitCode = 1
+} finally {
+  await prisma.$disconnect()
+  await pool.end()
+}
