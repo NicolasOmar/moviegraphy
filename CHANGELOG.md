@@ -1,3 +1,40 @@
+# [1.13.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.12.0...v1.13.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* adding first constants to the project ([32212e9](https://github.com/NicolasOmar/moviegraphy/commit/32212e9fbb12d05f681960b283d8a29ca77cca29))
+* adding icon library, fist implementation ([b8c0338](https://github.com/NicolasOmar/moviegraphy/commit/b8c0338adcddfbdac1a78ad6e817e45026713ef1))
+* adding missing unit tests and improving code ([0d60fab](https://github.com/NicolasOmar/moviegraphy/commit/0d60fab2d3cd37fdf0e98b1656f30570ca905609))
+* adding view handler at hook level and implementing in all hooks ([320d57d](https://github.com/NicolasOmar/moviegraphy/commit/320d57d89de64d5869cf67ed6fee95df1d70df18))
+* astro and patch version update ([3684e82](https://github.com/NicolasOmar/moviegraphy/commit/3684e82106efe16b9d9dbea063060c5d4f6d17cb))
+* components folder moved to new locations. readme update to do ([c042d76](https://github.com/NicolasOmar/moviegraphy/commit/c042d76f0a7b58ecc4a67a6a103cc0e79460a52a))
+* first reimplementation of search feature for general page component ([99db085](https://github.com/NicolasOmar/moviegraphy/commit/99db085b1da73784bfe064b2b3d0b63f007df724))
+* fixing several warnings regarding sonarqube reports ([084e3f3](https://github.com/NicolasOmar/moviegraphy/commit/084e3f3517ef16a07a1dc38d695f57e91559c1b2))
+* major version update ([685206f](https://github.com/NicolasOmar/moviegraphy/commit/685206fe61a48dcd429fb9434c983f2468631567))
+* minor version update ([9a8b16a](https://github.com/NicolasOmar/moviegraphy/commit/9a8b16a1ff9ea5f38b7c6bf7eb70e9cd00b03cb4))
+* minor version update ([3df176e](https://github.com/NicolasOmar/moviegraphy/commit/3df176e85531e43e4fa7963796b56a192edfcde4))
+* moving actors form to new page format ([2cdf478](https://github.com/NicolasOmar/moviegraphy/commit/2cdf478d0f8bd1a74c4d26f1207d21ee9ce6dec0))
+* moving form and table strings into enums ([014758a](https://github.com/NicolasOmar/moviegraphy/commit/014758a0bfd927b48a3dc711ccbdac7d850bd6e2))
+* moving movies form and table to new page format, still wip ([7bf1882](https://github.com/NicolasOmar/moviegraphy/commit/7bf188249a1f6cf4279d9f33e90c97bf2fd53368))
+* npm audit fix ([b882a44](https://github.com/NicolasOmar/moviegraphy/commit/b882a449c8a6cfa9b340e5ec5cd7e54636e813ce))
+* npm audit fixes ([5ef695c](https://github.com/NicolasOmar/moviegraphy/commit/5ef695c3f224588b86d7be822a5583f388b090d7))
+* patch version update and astro ([d57c90a](https://github.com/NicolasOmar/moviegraphy/commit/d57c90ad9399637e55ef737290efaddb2c475533))
+* solving small edit and create errors ([90e43ab](https://github.com/NicolasOmar/moviegraphy/commit/90e43ab2b296ef73e3dff9319ab328235c5460f5))
+* updating minor packages ([ea715be](https://github.com/NicolasOmar/moviegraphy/commit/ea715bee9c7611cacb8bf218e1c7cd54026736b8))
+* updating other packages and npm audit ([995a963](https://github.com/NicolasOmar/moviegraphy/commit/995a96395564bd62e945f18fc111a7b24777176f))
+* updating patch and astro packages ([0ad3d11](https://github.com/NicolasOmar/moviegraphy/commit/0ad3d11e12155edaa1b27b29e4f137379441c28a))
+
+
+### Features
+
+* creating form modal component ([b668dd3](https://github.com/NicolasOmar/moviegraphy/commit/b668dd3342c434c051d8b860fc236d360b867e01))
+* first implementation of composed component for table. first integration for genre feature ([f9f1f91](https://github.com/NicolasOmar/moviegraphy/commit/f9f1f91edf37b8889026de2db2bf6b9dd2d28616))
+* first implementation of view modal for movies feature ([680a3ff](https://github.com/NicolasOmar/moviegraphy/commit/680a3ff69057f9d6674cf04fb764046f31050a45))
+* implementation of table view and search in actors feature ([50df292](https://github.com/NicolasOmar/moviegraphy/commit/50df292f249b70bdf1335587fe3b282807fccf0b))
+* moving genre form logic to a hook. updating logic to new structures ([a3dc84e](https://github.com/NicolasOmar/moviegraphy/commit/a3dc84e42404bc78e1dc6b450be74849b89e038c))
+* moving rest of form actions to a centrilized hook, form component removed ([c74e698](https://github.com/NicolasOmar/moviegraphy/commit/c74e69828bec1dd1a57b3780cff41fa47d77d367))
+
 # [1.12.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.11.0...v1.12.0) (2026-08-27)
 
 
