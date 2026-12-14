@@ -1,4 +1,5 @@
-import type { ActorsModel, GenresModel, MoviesModel, UsersModel } from '@models'
+import type { ActorsModel, CountriesModel, GenresModel, MoviesModel, UsersModel } from '@models'
+import type { Dayjs } from 'dayjs'
 
 import * as z from 'zod'
 
@@ -111,13 +112,30 @@ export const MovieUpdateSchema = z.strictObject({
 })
 
 // ---------- ACTORS / INTERFACES ----------
+/** Used at `/backend/api` for [CREATE] and [UPDATE] API methods */
 export type ActorApiModel = ActorFormModel & CustomAstroLocals
 
+/** Used at `/components` and `/pages/api` for data handling */
 export type ActorFormModel = Omit<ActorsModel, 'userId'> & {
   countries: string | string[]
 }
 
+/** Used at `/components` as the actor form's field values (antd DatePicker works with `Dayjs`) */
+export type ActorFormValues = Omit<ActorFormModel, 'bornDate' | 'countries' | 'deadDate' | 'id'> & {
+  bornDate: Dayjs
+  countries: string[]
+  deadDate?: Dayjs | null
+}
+
+/** Used at `/pages/api/actors/[id]` GET call to return the actor model
+ * with its related `CountriesModel`
+ */
+export type ActorWithCountriesModel = ActorsModel & {
+  countries?: CountriesModel[]
+}
+
 // ---------- ACTORS / SCHEMAS ----------
+/** Used at `/pages/api` for data validation */
 export const ActorCreateSchema = z.strictObject({
   bornDate: z.string(),
   countries: z.string(),
@@ -125,4 +143,10 @@ export const ActorCreateSchema = z.strictObject({
   genderId: z.string(),
   lastName: z.string().min(2).max(100),
   name: z.string().min(2).max(100)
+})
+
+/** Used at `/pages/api` for data validation */
+export const ActorUpdateSchema = z.strictObject({
+  ...ActorCreateSchema.shape,
+  id: z.uuid()
 })

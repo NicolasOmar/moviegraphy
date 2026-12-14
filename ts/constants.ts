@@ -1,3 +1,8 @@
+export enum ACTOR_ERROR_MESSAGES {
+  NAME_ALREADY_USED = 'Name already used',
+  NOT_FOUND = 'Actor not found'
+}
+
 export enum API_METHODS {
   DELETE = 'DELETE',
   GET = 'GET',
@@ -68,11 +73,13 @@ export enum ACTOR_LABELS {
 }
 
 export enum ACTOR_SUCCESS_MESSAGES {
-  CREATE = 'Actor created'
+  CREATE = 'Actor created',
+  UPDATE = 'Actor updated'
 }
 
 export enum COMMON_ERROR_MESSAGES {
-  FORM_ERRORS = 'Check the form messages'
+  FORM_ERRORS = 'Check the form messages',
+  UNEXPECTED = 'Something went wrong, please try again'
 }
 
 export enum COMMON_LABELS {

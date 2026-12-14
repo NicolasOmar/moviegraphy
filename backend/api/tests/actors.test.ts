@@ -1,11 +1,11 @@
 import { HttpError } from '@ts-types/api'
-import { HTTP_STATUS } from '@ts/constants'
-import { actorMocks } from '@ts/mocks'
+import { ACTOR_ERROR_MESSAGES, HTTP_STATUS } from '@ts/constants'
+import { actorMocks, countryMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockReset } from 'vitest-mock-extended'
 
 import prisma from '../../prisma'
-import { createActor, getActorsList } from '../actors'
+import { createActor, getActorsList, getActorWithCountries, updateActor } from '../actors'
 
 vi.mock('../../prisma', () => import('../mocks/prisma'))
 
@@ -149,6 +149,132 @@ describe('getActorsList', () => {
 
     await expect(getActorsList(actorMocks[0].userId)).rejects.toEqual(
       new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'connection lost')
+    )
+  })
+})
+
+describe('getActorWithCountries', () => {
+  it('returns the actor flattening its countries and scopes the query to the logged user', async () => {
+    const [actor] = actorMocks
+    const [country] = countryMocks
+    mockedPrisma.actors.findUnique.mockResolvedValue({
+      ...actor,
+      countries: [{ actorId: actor.id, country, countryId: country.id }]
+    } as never)
+
+    const result = await getActorWithCountries({ actorId: actor.id, loggedUserId: actor.userId })
+
+    expect(mockedPrisma.actors.findUnique).toHaveBeenCalledWith({
+      include: { countries: { include: { country: true } } },
+      where: { id: actor.id, userId: actor.userId }
+    })
+    expect(result).toEqual({ ...actor, countries: [country] })
+  })
+
+  it('rejects with a 404 HttpError when the actor does not exist or belongs to another user', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.actors.findUnique.mockResolvedValue(null)
+
+    await expect(
+      getActorWithCountries({ actorId: 'missing', loggedUserId: actorMocks[0].userId })
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND))
+  })
+
+  it('wraps a prisma rejection into a 500 HttpError carrying the original message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.actors.findUnique.mockRejectedValue(new Error('db down'))
+
+    await expect(
+      getActorWithCountries({ actorId: 'x', loggedUserId: actorMocks[0].userId })
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'db down'))
+  })
+})
+
+describe('updateActor', () => {
+  const [actor] = actorMocks
+  const buildInput = (overrides = {}) => ({
+    bornDate: actor.bornDate,
+    countries: 'country-1,country-2',
+    deadDate: actor.deadDate,
+    genderId: actor.genderId,
+    id: actor.id,
+    lastName: actor.lastName,
+    loggedUserId: actor.userId,
+    name: actor.name,
+    ...overrides
+  })
+
+  it('replaces countries and updates the actor in a single transaction scoped to the owner', async () => {
+    const deleteResult = { count: 1 }
+    mockedPrisma.actors.findUnique.mockResolvedValue(null)
+    mockedPrisma.countriesOnActors.deleteMany.mockReturnValue(deleteResult as never)
+    mockedPrisma.actors.update.mockReturnValue(actor as never)
+    mockedPrisma.$transaction.mockResolvedValue([deleteResult, actor] as never)
+
+    const result = await updateActor(buildInput())
+
+    expect(mockedPrisma.countriesOnActors.deleteMany).toHaveBeenCalledWith({
+      where: { actor: { userId: actor.userId }, actorId: actor.id }
+    })
+    expect(mockedPrisma.actors.update).toHaveBeenCalledWith({
+      data: {
+        bornDate: actor.bornDate,
+        countries: { create: [{ countryId: 'country-1' }, { countryId: 'country-2' }] },
+        deadDate: actor.deadDate,
+        genderId: actor.genderId,
+        lastName: actor.lastName,
+        name: actor.name
+      },
+      where: { id: actor.id, userId: actor.userId }
+    })
+    expect(mockedPrisma.$transaction).toHaveBeenCalledWith([deleteResult, actor])
+    expect(result).toEqual(actor)
+  })
+
+  it('allows keeping the actor own name/lastName combination', async () => {
+    mockedPrisma.actors.findUnique.mockResolvedValue(actor)
+    mockedPrisma.$transaction.mockResolvedValue([{ count: 0 }, actor] as never)
+
+    await expect(updateActor(buildInput({ countries: '' }))).resolves.toEqual(actor)
+    expect(mockedPrisma.actors.findUnique).toHaveBeenCalledWith({
+      where: { name_lastName: { lastName: actor.lastName, name: actor.name } }
+    })
+    expect(mockedPrisma.actors.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ countries: { create: [] } })
+      })
+    )
+  })
+
+  it('rejects with a 500 HttpError and never writes when another actor uses the name/lastName', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.actors.findUnique.mockResolvedValue(actorMocks[1])
+
+    await expect(updateActor(buildInput())).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
+    )
+    expect(mockedPrisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('wraps a transaction rejection into a 500 HttpError carrying the original message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.actors.findUnique.mockResolvedValue(null)
+    mockedPrisma.$transaction.mockRejectedValue(new Error('record not found'))
+
+    await expect(updateActor(buildInput())).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'record not found')
+    )
+  })
+
+  it('returns a 404 when the actor is missing or belongs to another user (Prisma P2025)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.actors.findUnique.mockResolvedValue(null)
+    mockedPrisma.$transaction.mockRejectedValue(
+      Object.assign(new Error('Record to update not found'), { code: 'P2025' })
+    )
+
+    await expect(updateActor(buildInput())).rejects.toEqual(
+      new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
     )
   })
 })
