@@ -1,8 +1,9 @@
-import type { ActorFormModel } from '@ts-types/entities'
+import type { ActorFormValues } from '@ts-types/entities'
 import type { FormConfig } from '@ts-types/forms'
 
 export const actorFormTitle = 'Create a new actor'
-export const actorFormInputs: FormConfig<ActorFormModel> = [
+export const actorUpdateFormTitle = 'Update actor'
+export const actorFormInputs: FormConfig<ActorFormValues> = [
   {
     config: {
       label: 'Name',

@@ -1,14 +1,29 @@
 import type { ActorsModel, CountriesModel, GendersModel } from '@models'
-import type { ActorFormModel } from '@ts/types/entities'
+import type { ActorFormValues, ActorWithCountriesModel } from '@ts/types/entities'
 import type { FormHookProps } from '@ts/types/forms'
 
-import { actorFormInputs, actorFormTitle } from '@feature-components/actors/ReactActorsPage/configs'
+import {
+  actorFormInputs,
+  actorFormTitle,
+  actorUpdateFormTitle
+} from '@feature-components/actors/ReactActorsPage/configs'
 import { useStore } from '@nanostores/react'
-import { addActorToListContext } from '@store/actors'
+import {
+  $contextSelectedActor,
+  addActorToListContext,
+  updateActorOnListContext,
+  updateSelectedActorOnContext
+} from '@store/actors'
 import { $globalLoading, setGlobalLoadingState } from '@store/loading'
 import { callFormModal, callViewModal } from '@store/modals'
 import { publishNotification } from '@store/notifications'
-import { ACTOR_SUCCESS_MESSAGES, API_METHODS, API_URLS, HTTP_STATUS } from '@ts/constants'
+import {
+  ACTOR_SUCCESS_MESSAGES,
+  API_METHODS,
+  API_URLS,
+  COMMON_ERROR_MESSAGES,
+  HTTP_STATUS
+} from '@ts/constants'
 import { fetchWithAuth, publishFormError } from '@ts/helpers'
 import {
   parseModelToFormData,
@@ -16,7 +31,20 @@ import {
   parseResponseMessageToEntity
 } from '@ts/parsers'
 import { Form } from 'antd'
-import { useMemo, useState } from 'react'
+import dayjs from 'dayjs'
+import { useCallback, useMemo, useState } from 'react'
+
+/** API responses carry dates as ISO strings; the list keeps `Date` objects (as the page's
+ * server-rendered rows do), so the table and view modal show them in the user's local time
+ *
+ * @param _actor - An actor parsed from an API response
+ * @returns The same actor with `bornDate` and `deadDate` as `Date` objects
+ */
+const parseActorDates = (_actor: ActorsModel): ActorsModel => ({
+  ..._actor,
+  bornDate: new Date(_actor.bornDate),
+  deadDate: _actor.deadDate ? new Date(_actor.deadDate) : null
+})
 
 interface ReactActorFormProps {
   countryList: CountriesModel[]
@@ -28,7 +56,7 @@ export const useActorForm = ({
   genderList
 }: ReactActorFormProps): FormHookProps<ActorsModel> => {
   const isSystemLoading = useStore($globalLoading)
-  const [actorForm] = Form.useForm<ActorFormModel>()
+  const [actorForm] = Form.useForm<ActorFormValues>()
   const [searchValue, setSearchValue] = useState<null | string>(null)
 
   const memoizedFormInputs = useMemo(() => {
@@ -58,48 +86,114 @@ export const useActorForm = ({
     return parsedInputConfig
   }, [genderList, countryList])
 
-  const handleActorCreate = async (_actorToSubmit: ActorFormModel) => {
+  const handleCancel = useCallback(() => {
+    actorForm.resetFields()
+    updateSelectedActorOnContext(null)
+  }, [actorForm])
+
+  const handleActorSubmit = async (_actorToSubmit: ActorFormValues) => {
     setGlobalLoadingState(true)
 
-    const actorFormData = parseModelToFormData({
-      ..._actorToSubmit,
-      deadDate: _actorToSubmit.deadDate ?? null
-    })
-    const actorCreateResponse = await fetchWithAuth(API_URLS.ACTORS, {
-      body: actorFormData,
-      method: API_METHODS.POST
-    })
+    try {
+      const actorInContext = $contextSelectedActor.get()
+      const isInCreateMode = actorInContext === null
 
-    if (actorCreateResponse.status !== HTTP_STATUS.OK) {
-      const errorMessage = await parseResponseErrorToMessage(actorCreateResponse)
-      publishNotification({ content: errorMessage, type: 'error' })
-    } else {
-      const newActor = await parseResponseMessageToEntity<ActorsModel>(actorCreateResponse)
+      const actorFormData = parseModelToFormData({
+        ..._actorToSubmit,
+        // Dates are stored in UTC: the picked local day is sent as its local midnight instant
+        bornDate: _actorToSubmit.bornDate.startOf('day').toISOString(),
+        deadDate: _actorToSubmit.deadDate?.startOf('day').toISOString() ?? null,
+        ...(isInCreateMode ? {} : { id: actorInContext.id })
+      })
+      const actorSubmitResponse = await fetchWithAuth(API_URLS.ACTORS, {
+        body: actorFormData,
+        method: isInCreateMode ? API_METHODS.POST : API_METHODS.PATCH
+      })
 
-      actorForm.resetFields()
-      addActorToListContext(newActor)
-      publishNotification({ content: ACTOR_SUCCESS_MESSAGES.CREATE, type: 'success' })
+      if (actorSubmitResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(actorSubmitResponse)
+        publishNotification({ content: errorMessage, type: 'error' })
+        return
+      }
+
+      const submittedActor = parseActorDates(
+        await parseResponseMessageToEntity<ActorsModel>(actorSubmitResponse)
+      )
+
+      handleCancel()
+
+      if (isInCreateMode) {
+        addActorToListContext(submittedActor)
+        publishNotification({ content: ACTOR_SUCCESS_MESSAGES.CREATE, type: 'success' })
+      } else {
+        updateActorOnListContext(submittedActor)
+        publishNotification({ content: ACTOR_SUCCESS_MESSAGES.UPDATE, type: 'success' })
+      }
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+    } finally {
+      setGlobalLoadingState(false)
     }
-
-    setGlobalLoadingState(false)
   }
 
-  const invokeActorForm = () => {
+  const invokeActorForm = (_formTitle: string = actorFormTitle) => {
     callFormModal({
       form: {
         formInputs: memoizedFormInputs,
         formInstance: actorForm,
-        formTitle: actorFormTitle,
+        formTitle: _formTitle,
         isLoading: isSystemLoading,
-        onSubmit: handleActorCreate,
+        onSubmit: handleActorSubmit,
         onSubmitFailed: publishFormError
-      }
+      },
+      onCancel: handleCancel
     })
   }
 
-  const handleDelete = (_actorToDelete: ActorsModel) => console.warn(_actorToDelete)
+  const handleCreate = () => {
+    // A failed update leaves its actor selected; clear it so this submit creates
+    if ($contextSelectedActor.get() !== null) {
+      handleCancel()
+    }
 
-  const handleUpdate = (_actorToUpdate: ActorsModel) => console.error(_actorToUpdate)
+    invokeActorForm()
+  }
+
+  const handleUpdate = async (_actorToUpdate: ActorsModel) => {
+    setGlobalLoadingState(true)
+
+    try {
+      const actorToUpdateResponse = await fetchWithAuth(`${API_URLS.ACTORS}/${_actorToUpdate.id}`, {
+        method: API_METHODS.GET
+      })
+
+      if (actorToUpdateResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(actorToUpdateResponse)
+        publishNotification({ content: errorMessage, type: 'error' })
+        return
+      }
+
+      const actorToUpdate =
+        await parseResponseMessageToEntity<ActorWithCountriesModel>(actorToUpdateResponse)
+
+      updateSelectedActorOnContext(actorToUpdate)
+      actorForm.setFieldsValue({
+        bornDate: dayjs(actorToUpdate.bornDate),
+        countries: actorToUpdate.countries?.map(({ id }) => id) ?? [],
+        deadDate: actorToUpdate.deadDate ? dayjs(actorToUpdate.deadDate) : null,
+        genderId: actorToUpdate.genderId,
+        lastName: actorToUpdate.lastName,
+        name: actorToUpdate.name
+      })
+      invokeActorForm(actorUpdateFormTitle)
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+    } finally {
+      setGlobalLoadingState(false)
+    }
+  }
+
+  const handleDelete = (_actorToDelete: ActorsModel) => console.warn(_actorToDelete)
 
   const handleSearch = (searchValue: string) =>
     setSearchValue(searchValue.length ? searchValue : null)
@@ -109,7 +203,7 @@ export const useActorForm = ({
   }
 
   return {
-    handleCreate: invokeActorForm,
+    handleCreate,
     handleDelete,
     handleSearch,
     handleUpdate,

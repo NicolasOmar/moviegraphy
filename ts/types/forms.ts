@@ -12,7 +12,7 @@ export interface FormHookProps<UserDefinedEntity> {
   handleCreate: () => void
   handleDelete: (_deleteEntity: UserDefinedEntity) => void
   handleSearch: (_searchTerm: string) => void
-  handleUpdate: (_updateEntity: UserDefinedEntity) => void
+  handleUpdate: (_updateEntity: UserDefinedEntity) => Promise<void> | void
   handleView: (_viewEntity: UserDefinedEntity) => void
   isLoading: boolean
   searchTerm: null | string

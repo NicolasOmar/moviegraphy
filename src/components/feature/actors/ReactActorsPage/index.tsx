@@ -1,7 +1,7 @@
 import type { ReactTableProps } from '@base-components/ReactTable'
 import type { ActorsModel, CountriesModel, GendersModel } from '@models'
 
-import { EyeOutlined } from '@ant-design/icons'
+import { EditOutlined, EyeOutlined } from '@ant-design/icons'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
 import { ReactIconButton } from '@composed-components/ReactIconButton'
 import { useActorForm } from '@hooks/useActorForm'
@@ -10,6 +10,17 @@ import { $contextActorList, setActorListOnContext } from '@store/actors'
 import { ACTOR_LABELS, COMMON_LABELS } from '@ts/constants'
 import { Button } from 'antd'
 import { type FC, useEffect, useMemo } from 'react'
+
+const DATE_COLUMNS = new Set(['bornDate', 'deadDate'])
+
+/** Dates are stored in UTC and shown in the user's local time */
+const parseDateColumn = <Column extends { dataIndex?: unknown }>(_column: Column) =>
+  DATE_COLUMNS.has(String(_column.dataIndex))
+    ? {
+        ..._column,
+        render: (_date: Date | null | string) => (_date ? new Date(_date).toLocaleDateString() : '')
+      }
+    : _column
 
 interface ReactActorsPageProps extends ReactTableProps<ActorsModel> {
   countryList: CountriesModel[]
@@ -23,10 +34,11 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
   genderList
 }) => {
   const actorListInContext = useStore($contextActorList)
-  const { handleCreate, handleSearch, handleView, isLoading, searchTerm } = useActorForm({
-    countryList,
-    genderList
-  })
+  const { handleCreate, handleSearch, handleUpdate, handleView, isLoading, searchTerm } =
+    useActorForm({
+      countryList,
+      genderList
+    })
 
   useEffect(() => setActorListOnContext(dataSource ?? []), [dataSource])
 
@@ -43,13 +55,13 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
             label={COMMON_LABELS.VIEW}
             onClick={() => handleView(_singleActor)}
           />
-          {/* <ReactIconButton
+          <ReactIconButton
             disabled={isLoading}
             icon={<EditOutlined />}
             label={COMMON_LABELS.EDIT}
             onClick={() => handleUpdate(_singleActor)}
           />
-          <ReactIconButton
+          {/* <ReactIconButton
             danger
             disabled={isLoading}
             icon={<DeleteOutlined />}
@@ -68,10 +80,10 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
           )
 
     return {
-      columns: [...columns, optionsColumn],
+      columns: [...columns.map(parseDateColumn), optionsColumn],
       dataSource: filteredDataSoruce
     }
-  }, [columns, actorListInContext, isLoading, searchTerm, handleView])
+  }, [columns, actorListInContext, isLoading, searchTerm, handleUpdate, handleView])
 
   return (
     <ReactComposedTable

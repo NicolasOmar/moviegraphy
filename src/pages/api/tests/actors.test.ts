@@ -1,19 +1,21 @@
 import type { APIContext } from 'astro'
 
-import { createActor } from '@api/actors'
+import { createActor, updateActor } from '@api/actors'
 import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS } from '@ts/constants'
 import { actorMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { POST } from '../actors'
+import { PATCH, POST } from '../actors'
 
 vi.mock('@api/actors', () => ({
-  createActor: vi.fn<typeof createActor>()
+  createActor: vi.fn<typeof createActor>(),
+  updateActor: vi.fn<typeof updateActor>()
 }))
 vi.mock('uuid', () => ({ v6: () => 'fixed-test-id' }))
 
 const mockedCreateActor = vi.mocked(createActor)
+const mockedUpdateActor = vi.mocked(updateActor)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -97,5 +99,87 @@ describe('POST', () => {
 
     expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR)
     expect(await response.json()).toEqual({ message: 'create failed' })
+  })
+})
+
+describe('PATCH', () => {
+  const buildPatchContext = (formData: FormData): APIContext =>
+    ({
+      locals: { loggedUserId },
+      request: new Request('http://localhost/api/actors', { body: formData, method: 'PATCH' })
+    }) as unknown as APIContext
+
+  const buildPatchFormData = (overrides: Record<string, string> = {}): FormData => {
+    const formData = buildValidFormData(overrides)
+    if (!formData.has('id') || overrides.id !== undefined) {
+      formData.set('id', overrides.id ?? actorMocks[0].id)
+    }
+    return formData
+  }
+
+  it('parses form data, keeps the provided id, converts dates and returns 200', async () => {
+    const [actor] = actorMocks
+    mockedUpdateActor.mockResolvedValue(actor)
+
+    const response = await PATCH(buildPatchContext(buildPatchFormData()))
+
+    expect(mockedUpdateActor).toHaveBeenCalledWith({
+      bornDate: new Date(actor.bornDate.toISOString()),
+      countries: 'country-1,country-2',
+      deadDate: null,
+      genderId: actor.genderId,
+      id: actor.id,
+      lastName: actor.lastName,
+      loggedUserId,
+      name: actor.name
+    })
+    expect(response.status).toBe(HTTP_STATUS.OK)
+    expect(await response.json()).toEqual({ message: JSON.parse(JSON.stringify(actor)) })
+  })
+
+  it('converts a provided deadDate to an ISO date instead of null', async () => {
+    mockedUpdateActor.mockResolvedValue(actorMocks[0])
+    const deadDate = '2020-01-01T00:00:00.000Z'
+
+    await PATCH(buildPatchContext(buildPatchFormData({ deadDate })))
+
+    expect(mockedUpdateActor).toHaveBeenCalledWith(
+      expect.objectContaining({ deadDate: new Date(deadDate) })
+    )
+  })
+
+  it('returns 400 with the Zod issue messages when the payload is invalid', async () => {
+    const response = await PATCH(buildPatchContext(buildPatchFormData({ id: 'not-a-uuid' })))
+
+    expect(mockedUpdateActor).not.toHaveBeenCalled()
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+    expect(await response.json()).toEqual({ message: ['Invalid UUID'] })
+  })
+
+  it('returns 400 when the id is missing', async () => {
+    const response = await PATCH(buildPatchContext(buildValidFormData()))
+
+    expect(mockedUpdateActor).not.toHaveBeenCalled()
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+  })
+
+  it('returns 400 and never updates when the payload tries to reassign the owner via userId', async () => {
+    const response = await PATCH(
+      buildPatchContext(buildPatchFormData({ userId: 'another-user-id' }))
+    )
+
+    expect(mockedUpdateActor).not.toHaveBeenCalled()
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+  })
+
+  it('propagates the status and message carried by an HttpError when updateActor rejects', async () => {
+    mockedUpdateActor.mockRejectedValue(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'update failed')
+    )
+
+    const response = await PATCH(buildPatchContext(buildPatchFormData()))
+
+    expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR)
+    expect(await response.json()).toEqual({ message: 'update failed' })
   })
 })
