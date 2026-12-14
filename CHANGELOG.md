@@ -1,3 +1,15 @@
+# [1.14.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.13.0...v1.14.0) (2026-12-14)
+
+### Bug Fixes
+
+* update major dependencies and npm audit ([476f63a](https://github.com/NicolasOmar/moviegraphy/commit/476f63a0056893879b7977911b49c2bbfac459bd))
+* update minor dependencies ([8b62c3a](https://github.com/NicolasOmar/moviegraphy/commit/8b62c3a049ac4241475d95a80b2c5fcbe9f5f3a5))
+* update patch dependencies ([f0380a0](https://github.com/NicolasOmar/moviegraphy/commit/f0380a0be9bf35d11553083a301651edc4f4eda8))
+
+### Features
+
+* integrate actor update to main flow ([eb7b1cd](https://github.com/NicolasOmar/moviegraphy/commit/eb7b1cd2ae655e68c2e7637e2933f4ac5f018a0f))
+
 # [1.13.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.12.0...v1.13.0) (2026-12-11)
 
 
