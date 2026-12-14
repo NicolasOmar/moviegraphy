@@ -9,6 +9,11 @@ on:
 jobs:
   security:
     runs-on: ubuntu-latest
+    # The repo's default GITHUB_TOKEN is read-only; uploading SARIF to Code Scanning needs security-events: write
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
     steps:
     - name: 1/3 | Checkout repo
       uses: actions/checkout@v7
