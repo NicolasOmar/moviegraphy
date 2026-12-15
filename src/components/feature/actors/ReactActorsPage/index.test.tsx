@@ -430,4 +430,143 @@ describe('ReactActorsPage', () => {
       )
     })
   })
+
+  describe('delete', () => {
+    const clickDelete = async (user: ReturnType<typeof userEvent.setup>) => {
+      expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
+      const [firstRow] = screen.getAllByRole('row').slice(1)
+      await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE }))
+    }
+
+    it('sends a DELETE with the actor id and removes only that actor from the list', async () => {
+      const user = userEvent.setup()
+      let resolveDelete: (_response: Response) => void = () => undefined
+      vi.mocked(fetch).mockReturnValueOnce(
+        new Promise<Response>(_resolve => {
+          resolveDelete = _resolve
+        })
+      )
+      $contextSelectedActor.set(actorMocks[0])
+      renderActorsPage(actorMocks)
+
+      await clickDelete(user)
+
+      await waitFor(() =>
+        expect(fetch).toHaveBeenCalledWith(
+          API_URLS.ACTORS,
+          expect.objectContaining({ body: expect.any(FormData), method: 'DELETE' })
+        )
+      )
+      const deleteBody = vi.mocked(fetch).mock.calls[0][1]?.body as FormData
+      expect([...deleteBody.entries()]).toEqual([['id', actorMocks[0].id]])
+      expect($globalLoading.get()).toBe(true)
+
+      resolveDelete(new Response(JSON.stringify({ message: true }), { status: 200 }))
+
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({ content: 'Actor deleted', type: 'success' })
+      )
+      expect($contextActorList.get()).toEqual(actorMocks.slice(1))
+      await waitFor(() => expect(screen.queryByText(actorMocks[0].name)).not.toBeInTheDocument())
+      expect($contextSelectedActor.get()).toBeNull()
+      expect($globalLoading.get()).toBe(false)
+    })
+
+    it('opens an empty create form when a deletion follows a failed update', async () => {
+      const user = userEvent.setup()
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ message: { ...actorMocks[0], countries: [countryMocks[0]] } })
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ message: 'Name already used' }), { status: 500 })
+        )
+        .mockResolvedValueOnce(new Response(JSON.stringify({ message: true }), { status: 200 }))
+      renderActorsPage(actorMocks)
+      expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
+
+      const [firstRow] = screen.getAllByRole('row').slice(1)
+      await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.EDIT }))
+      const nameField = await screen.findByLabelText('Name')
+      await waitFor(() => expect(nameField).toHaveValue(actorMocks[0].name))
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({ content: 'Name already used', type: 'error' })
+      )
+
+      await clickDelete(user)
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({ content: 'Actor deleted', type: 'success' })
+      )
+
+      await user.click(screen.getByRole('button', { name: '+ New Actor' }))
+      expect(await screen.findByLabelText('Name')).toHaveValue('')
+    })
+
+    it('keeps the create form values when a deletion follows a failed creation', async () => {
+      const user = userEvent.setup()
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ message: 'Name already used' }), { status: 500 })
+        )
+        .mockResolvedValueOnce(new Response(JSON.stringify({ message: true }), { status: 200 }))
+      renderActorsPage(actorMocks)
+      expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: '+ New Actor' }))
+      await user.type(await screen.findByLabelText('Name'), 'Laurence')
+      await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+      await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
+      await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
+      await user.click(screen.getByRole('combobox'))
+      await user.click(await screen.findByTitle(countryMocks[0].name))
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({ content: 'Name already used', type: 'error' })
+      )
+
+      await clickDelete(user)
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({ content: 'Actor deleted', type: 'success' })
+      )
+
+      await user.click(screen.getByRole('button', { name: '+ New Actor' }))
+      expect(await screen.findByLabelText('Name')).toHaveValue('Laurence')
+    })
+
+    it('shows the API error and keeps the actor when the deletion fails', async () => {
+      const user = userEvent.setup()
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Actor not found' }), { status: 404 })
+      )
+      renderActorsPage(actorMocks)
+
+      await clickDelete(user)
+
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({ content: 'Actor not found', type: 'error' })
+      )
+      expect($contextActorList.get()).toEqual(actorMocks)
+      expect($globalLoading.get()).toBe(false)
+    })
+
+    it('notifies, keeps the actor and resets the loading state when the request rejects', async () => {
+      const user = userEvent.setup()
+      vi.mocked(fetch).mockRejectedValueOnce(new Error('network down'))
+      renderActorsPage(actorMocks)
+
+      await clickDelete(user)
+
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({
+          content: COMMON_ERROR_MESSAGES.UNEXPECTED,
+          type: 'error'
+        })
+      )
+      expect($contextActorList.get()).toEqual(actorMocks)
+      expect($globalLoading.get()).toBe(false)
+    })
+  })
 })

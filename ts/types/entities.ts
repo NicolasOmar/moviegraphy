@@ -150,3 +150,8 @@ export const ActorUpdateSchema = z.strictObject({
   ...ActorCreateSchema.shape,
   id: z.uuid()
 })
+
+/** Used at `/pages/api` for data validation */
+export const ActorDeleteSchema = z.strictObject({
+  id: z.uuid()
+})

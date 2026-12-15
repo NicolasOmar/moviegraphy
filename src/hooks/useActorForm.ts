@@ -11,6 +11,7 @@ import { useStore } from '@nanostores/react'
 import {
   $contextSelectedActor,
   addActorToListContext,
+  deleteActorOnListContext,
   updateActorOnListContext,
   updateSelectedActorOnContext
 } from '@store/actors'
@@ -193,7 +194,35 @@ export const useActorForm = ({
     }
   }
 
-  const handleDelete = (_actorToDelete: ActorsModel) => console.warn(_actorToDelete)
+  const handleDelete = async (_actorToDelete: ActorsModel) => {
+    setGlobalLoadingState(true)
+
+    try {
+      const actorDeleteResponse = await fetchWithAuth(API_URLS.ACTORS, {
+        body: parseModelToFormData({ id: _actorToDelete.id }),
+        method: API_METHODS.DELETE
+      })
+
+      if (actorDeleteResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(actorDeleteResponse)
+        publishNotification({ content: errorMessage, type: 'error' })
+        return
+      }
+
+      deleteActorOnListContext(_actorToDelete.id)
+
+      // Only a failed update leaves values to clear; a create draft must survive the deletion
+      if ($contextSelectedActor.get() !== null) {
+        handleCancel()
+      }
+
+      publishNotification({ content: ACTOR_SUCCESS_MESSAGES.DELETE, type: 'success' })
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+    } finally {
+      setGlobalLoadingState(false)
+    }
+  }
 
   const handleSearch = (searchValue: string) =>
     setSearchValue(searchValue.length ? searchValue : null)

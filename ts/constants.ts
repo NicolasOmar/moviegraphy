@@ -74,6 +74,7 @@ export enum ACTOR_LABELS {
 
 export enum ACTOR_SUCCESS_MESSAGES {
   CREATE = 'Actor created',
+  DELETE = 'Actor deleted',
   UPDATE = 'Actor updated'
 }
 

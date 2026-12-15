@@ -1,7 +1,7 @@
 import type { ReactTableProps } from '@base-components/ReactTable'
 import type { ActorsModel, CountriesModel, GendersModel } from '@models'
 
-import { EditOutlined, EyeOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
 import { ReactIconButton } from '@composed-components/ReactIconButton'
 import { useActorForm } from '@hooks/useActorForm'
@@ -34,11 +34,18 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
   genderList
 }) => {
   const actorListInContext = useStore($contextActorList)
-  const { handleCreate, handleSearch, handleUpdate, handleView, isLoading, searchTerm } =
-    useActorForm({
-      countryList,
-      genderList
-    })
+  const {
+    handleCreate,
+    handleDelete,
+    handleSearch,
+    handleUpdate,
+    handleView,
+    isLoading,
+    searchTerm
+  } = useActorForm({
+    countryList,
+    genderList
+  })
 
   useEffect(() => setActorListOnContext(dataSource ?? []), [dataSource])
 
@@ -61,13 +68,13 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
             label={COMMON_LABELS.EDIT}
             onClick={() => handleUpdate(_singleActor)}
           />
-          {/* <ReactIconButton
+          <ReactIconButton
             danger
             disabled={isLoading}
             icon={<DeleteOutlined />}
             label={COMMON_LABELS.DELETE}
             onClick={() => handleDelete(_singleActor)}
-          /> */}
+          />
         </>
       ),
       title: COMMON_LABELS.OPTIONS
@@ -83,7 +90,7 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
       columns: [...columns.map(parseDateColumn), optionsColumn],
       dataSource: filteredDataSoruce
     }
-  }, [columns, actorListInContext, isLoading, searchTerm, handleUpdate, handleView])
+  }, [columns, actorListInContext, isLoading, searchTerm, handleUpdate, handleDelete, handleView])
 
   return (
     <ReactComposedTable

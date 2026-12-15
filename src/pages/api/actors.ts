@@ -1,8 +1,9 @@
 import type { APIRoute } from 'astro'
 
-import { createActor, updateActor } from '@api/actors'
+import { createActor, deleteActor, updateActor } from '@api/actors'
 import {
   ActorCreateSchema,
+  ActorDeleteSchema,
   type ActorFormModel,
   ActorUpdateSchema,
   type CustomAstroLocals
@@ -60,5 +61,26 @@ export const PATCH: APIRoute = async ({ locals, request }) => {
     return parseMessageToResponse(actorUpdated, HTTP_STATUS.OK)
   } catch (_updateActorError) {
     return parseHttpErrorToResponse(_updateActorError)
+  }
+}
+
+export const DELETE: APIRoute = async ({ locals, request }) => {
+  const deleteActorModel = await parseRequestToModel<{ id: string }>(request)
+  const actorDeleteZod = await ActorDeleteSchema.safeParseAsync(deleteActorModel)
+
+  if (actorDeleteZod.error) {
+    const actorDeleteZodError = actorDeleteZod.error.issues.map(({ message }) => message)
+    return parseMessageToResponse(actorDeleteZodError, HTTP_STATUS.BAD_REQUEST)
+  }
+
+  try {
+    const actorDeleted = await deleteActor({
+      actorId: deleteActorModel.id,
+      loggedUserId: (locals as CustomAstroLocals).loggedUserId
+    })
+
+    return parseMessageToResponse(actorDeleted, HTTP_STATUS.OK)
+  } catch (_deleteActorError) {
+    return parseHttpErrorToResponse(_deleteActorError)
   }
 }

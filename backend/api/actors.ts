@@ -1,13 +1,23 @@
 import type { ActorsModel } from '@models'
 import type { ActorApiModel, ActorWithCountriesModel } from '@ts-types/entities'
 
-import { type CreateOrUpdateOne, type GetMany, type GetOne, HttpError } from '@ts-types/api'
+import {
+  type CreateOrUpdateOne,
+  type DeleteOne,
+  type GetMany,
+  type GetOne,
+  HttpError
+} from '@ts-types/api'
 import { ACTOR_ERROR_MESSAGES, HTTP_STATUS } from '@ts/constants'
 import { parseApiErrorToHttpError, parseIdStringToArray } from '@ts/parsers'
 
 import prismaInstance from '../prisma'
 
 const PRISMA_RECORD_NOT_FOUND = 'P2025'
+
+/** Prisma's "record not found" means a missing actor or another user's actor */
+const isActorNotFoundError = (_error: unknown): boolean =>
+  (_error as null | { code?: string })?.code === PRISMA_RECORD_NOT_FOUND
 
 /** `[CREATE]` function for actors
  *
@@ -127,11 +137,35 @@ export const updateActor: CreateOrUpdateOne<ActorApiModel, ActorsModel> = async 
 
     return updatedActor
   } catch (_updateActorError) {
-    // Prisma's "record not found" (missing actor or another user's actor)
-    if ((_updateActorError as null | { code?: string })?.code === PRISMA_RECORD_NOT_FOUND) {
+    if (isActorNotFoundError(_updateActorError)) {
       throw new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
     }
 
     throw parseApiErrorToHttpError(_updateActorError, '[PATCH /api/actors]')
+  }
+}
+
+/** `[DELETE]` function for a single actor
+ *
+ * - Only deletes the actor if it belongs to the logged user
+ * - Its related `CountriesOnActors` records are removed automatically via `ON DELETE CASCADE`
+ *
+ * @param _deleteActorData - An object with the logged user's id and the actor's id
+ * @returns A boolean `true`
+ */
+export const deleteActor: DeleteOne<{ actorId: string; loggedUserId: string }> = async ({
+  actorId,
+  loggedUserId
+}) => {
+  try {
+    await prismaInstance.actors.delete({ where: { id: actorId, userId: loggedUserId } })
+
+    return true
+  } catch (_deleteActorError) {
+    if (isActorNotFoundError(_deleteActorError)) {
+      throw new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
+    }
+
+    throw parseApiErrorToHttpError(_deleteActorError, '[DELETE /api/actors]')
   }
 }
