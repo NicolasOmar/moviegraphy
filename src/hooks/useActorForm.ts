@@ -16,12 +16,13 @@ import {
   updateSelectedActorOnContext
 } from '@store/actors'
 import { $globalLoading, setGlobalLoadingState } from '@store/loading'
-import { callFormModal, callViewModal } from '@store/modals'
+import { callConfirmModal, callFormModal, callViewModal } from '@store/modals'
 import { publishNotification } from '@store/notifications'
 import {
   ACTOR_SUCCESS_MESSAGES,
   API_METHODS,
   API_URLS,
+  buildDeleteConfirmationMessage,
   COMMON_ERROR_MESSAGES,
   HTTP_STATUS
 } from '@ts/constants'
@@ -194,12 +195,12 @@ export const useActorForm = ({
     }
   }
 
-  const handleDelete = async (_actorToDelete: ActorsModel) => {
+  const handleDeleteAction = async (_actorId: string) => {
     setGlobalLoadingState(true)
 
     try {
       const actorDeleteResponse = await fetchWithAuth(API_URLS.ACTORS, {
-        body: parseModelToFormData({ id: _actorToDelete.id }),
+        body: parseModelToFormData({ id: _actorId }),
         method: API_METHODS.DELETE
       })
 
@@ -209,7 +210,7 @@ export const useActorForm = ({
         return
       }
 
-      deleteActorOnListContext(_actorToDelete.id)
+      deleteActorOnListContext(_actorId)
 
       // Only a failed update leaves values to clear; a create draft must survive the deletion
       if ($contextSelectedActor.get() !== null) {
@@ -222,6 +223,13 @@ export const useActorForm = ({
     } finally {
       setGlobalLoadingState(false)
     }
+  }
+
+  const handleDelete = ({ id, lastName, name }: ActorsModel) => {
+    callConfirmModal({
+      content: buildDeleteConfirmationMessage('actor', `${name} ${lastName}`),
+      onOk: () => handleDeleteAction(id)
+    })
   }
 
   const handleSearch = (searchValue: string) =>

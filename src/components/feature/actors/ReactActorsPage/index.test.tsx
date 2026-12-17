@@ -1,9 +1,10 @@
+import { ReactModal } from '@base-components/ReactModal'
 import { ReactModalForm } from '@composed-components/ReactModalForm'
 import { ReactModalView } from '@composed-components/ReactModalView'
 import { useActorForm } from '@hooks/useActorForm'
 import { $contextActorList, $contextSelectedActor } from '@store/actors'
 import { $globalLoading } from '@store/loading'
-import { $globalFormModal, $globalViewModal } from '@store/modals'
+import { $globalConfirmModal, $globalFormModal, $globalViewModal } from '@store/modals'
 import { $globalNotifications } from '@store/notifications'
 import { render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -29,6 +30,7 @@ const renderActorsPage = (dataSource?: typeof actorMocks) =>
         dataSource={dataSource}
         genderList={genderMocks}
       />
+      <ReactModal />
       <ReactModalForm />
       <ReactModalView />
     </>
@@ -38,6 +40,7 @@ beforeEach(() => {
   $contextActorList.set([])
   $contextSelectedActor.set(null)
   $globalLoading.set(false)
+  $globalConfirmModal.set(null)
   $globalFormModal.set(null)
   $globalViewModal.set(null)
   $globalNotifications.set(null)
@@ -438,6 +441,31 @@ describe('ReactActorsPage', () => {
       await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE }))
     }
 
+    const confirmDelete = async (user: ReturnType<typeof userEvent.setup>) => {
+      await clickDelete(user)
+      await user.click(await screen.findByRole('button', { name: 'OK' }))
+    }
+
+    it('asks for confirmation and deletes nothing when it is cancelled', async () => {
+      const user = userEvent.setup()
+      renderActorsPage(actorMocks)
+
+      await clickDelete(user)
+
+      const { lastName, name } = actorMocks[0]
+      expect(
+        await screen.findByText(`Are you sure you want to delete the actor '${name} ${lastName}'?`)
+      ).toBeInTheDocument()
+      expect(fetch).not.toHaveBeenCalled()
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect($globalConfirmModal.get()).toBeNull()
+      expect(fetch).not.toHaveBeenCalled()
+      expect($contextActorList.get()).toEqual(actorMocks)
+      expect($globalLoading.get()).toBe(false)
+    })
+
     it('sends a DELETE with the actor id and removes only that actor from the list', async () => {
       const user = userEvent.setup()
       let resolveDelete: (_response: Response) => void = () => undefined
@@ -449,7 +477,7 @@ describe('ReactActorsPage', () => {
       $contextSelectedActor.set(actorMocks[0])
       renderActorsPage(actorMocks)
 
-      await clickDelete(user)
+      await confirmDelete(user)
 
       await waitFor(() =>
         expect(fetch).toHaveBeenCalledWith(
@@ -496,7 +524,7 @@ describe('ReactActorsPage', () => {
         expect($globalNotifications.get()).toEqual({ content: 'Name already used', type: 'error' })
       )
 
-      await clickDelete(user)
+      await confirmDelete(user)
       await waitFor(() =>
         expect($globalNotifications.get()).toEqual({ content: 'Actor deleted', type: 'success' })
       )
@@ -527,7 +555,7 @@ describe('ReactActorsPage', () => {
         expect($globalNotifications.get()).toEqual({ content: 'Name already used', type: 'error' })
       )
 
-      await clickDelete(user)
+      await confirmDelete(user)
       await waitFor(() =>
         expect($globalNotifications.get()).toEqual({ content: 'Actor deleted', type: 'success' })
       )
@@ -543,7 +571,7 @@ describe('ReactActorsPage', () => {
       )
       renderActorsPage(actorMocks)
 
-      await clickDelete(user)
+      await confirmDelete(user)
 
       await waitFor(() =>
         expect($globalNotifications.get()).toEqual({ content: 'Actor not found', type: 'error' })
@@ -557,7 +585,7 @@ describe('ReactActorsPage', () => {
       vi.mocked(fetch).mockRejectedValueOnce(new Error('network down'))
       renderActorsPage(actorMocks)
 
-      await clickDelete(user)
+      await confirmDelete(user)
 
       await waitFor(() =>
         expect($globalNotifications.get()).toEqual({
