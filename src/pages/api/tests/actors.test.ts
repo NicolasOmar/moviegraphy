@@ -1,20 +1,22 @@
 import type { APIContext } from 'astro'
 
-import { createActor, updateActor } from '@api/actors'
+import { createActor, deleteActor, updateActor } from '@api/actors'
 import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS } from '@ts/constants'
 import { actorMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PATCH, POST } from '../actors'
+import { DELETE, PATCH, POST } from '../actors'
 
 vi.mock('@api/actors', () => ({
   createActor: vi.fn<typeof createActor>(),
+  deleteActor: vi.fn<typeof deleteActor>(),
   updateActor: vi.fn<typeof updateActor>()
 }))
 vi.mock('uuid', () => ({ v6: () => 'fixed-test-id' }))
 
 const mockedCreateActor = vi.mocked(createActor)
+const mockedDeleteActor = vi.mocked(deleteActor)
 const mockedUpdateActor = vi.mocked(updateActor)
 
 beforeEach(() => {
@@ -181,5 +183,46 @@ describe('PATCH', () => {
 
     expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR)
     expect(await response.json()).toEqual({ message: 'update failed' })
+  })
+})
+
+describe('DELETE', () => {
+  const buildDeleteContext = (fields: Record<string, string>): APIContext => {
+    const formData = new FormData()
+    Object.entries(fields).forEach(([key, value]) => formData.append(key, value))
+
+    return {
+      locals: { loggedUserId },
+      request: new Request('http://localhost/api/actors', { body: formData, method: 'DELETE' })
+    } as unknown as APIContext
+  }
+
+  it('forwards the actor id with the logged user id and returns 200', async () => {
+    mockedDeleteActor.mockResolvedValue(true)
+
+    const response = await DELETE(buildDeleteContext({ id: actorMocks[0].id }))
+
+    expect(mockedDeleteActor).toHaveBeenCalledWith({ actorId: actorMocks[0].id, loggedUserId })
+    expect(response.status).toBe(HTTP_STATUS.OK)
+    expect(await response.json()).toEqual({ message: true })
+  })
+
+  it.each([
+    ['is not a uuid', { id: 'not-a-uuid' }],
+    ['carries extra fields', { id: actorMocks[0].id, userId: 'another-user-id' }]
+  ])('returns 400 and never deletes when the payload %s', async (_case, fields) => {
+    const response = await DELETE(buildDeleteContext(fields))
+
+    expect(mockedDeleteActor).not.toHaveBeenCalled()
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+  })
+
+  it('propagates the status and message carried by an HttpError when deleteActor rejects', async () => {
+    mockedDeleteActor.mockRejectedValue(new HttpError(HTTP_STATUS.NOT_FOUND, 'Actor not found'))
+
+    const response = await DELETE(buildDeleteContext({ id: actorMocks[0].id }))
+
+    expect(response.status).toBe(HTTP_STATUS.NOT_FOUND)
+    expect(await response.json()).toEqual({ message: 'Actor not found' })
   })
 })

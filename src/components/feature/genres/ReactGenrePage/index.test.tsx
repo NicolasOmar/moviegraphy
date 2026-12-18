@@ -1,3 +1,4 @@
+import { ReactModal } from '@base-components/ReactModal'
 import { ReactModalForm } from '@composed-components/ReactModalForm'
 import { $contextGenreList, $contextSelectedGenre } from '@store/genres'
 import { $globalLoading } from '@store/loading'
@@ -17,6 +18,7 @@ const renderGenrePage = (dataSource?: typeof genreMocks) =>
   render(
     <>
       <ReactGenrePage columns={columns} dataSource={dataSource} />
+      <ReactModal />
       <ReactModalForm />
     </>
   )
@@ -71,12 +73,14 @@ describe('ReactGenrePage', () => {
 
   it('deletes a genre via a DELETE request and clears the selection', async () => {
     const user = userEvent.setup()
-    render(<ReactGenrePage columns={columns} dataSource={genreMocks} />)
+    $contextSelectedGenre.set(genreMocks[0])
+    renderGenrePage(genreMocks)
     expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const deleteButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE })
     await user.click(deleteButton)
+    await user.click(await screen.findByRole('button', { name: 'OK' }))
 
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
@@ -84,6 +88,12 @@ describe('ReactGenrePage', () => {
         expect.objectContaining({ body: expect.any(FormData), method: 'DELETE' })
       )
     )
+    const deleteBody = vi.mocked(fetch).mock.calls[0][1]?.body as FormData
+    expect([...deleteBody.entries()]).toEqual([['id', genreMocks[0].id]])
+    await waitFor(() =>
+      expect($globalNotifications.get()).toEqual({ content: 'Genre deleted', type: 'success' })
+    )
+    expect($contextGenreList.get()).toEqual(genreMocks.slice(1))
     expect($contextSelectedGenre.get()).toBeNull()
   })
 
@@ -92,12 +102,13 @@ describe('ReactGenrePage', () => {
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ message: 'Genre is referenced elsewhere' }), { status: 409 })
     )
-    render(<ReactGenrePage columns={columns} dataSource={genreMocks} />)
+    renderGenrePage(genreMocks)
     expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
 
     const [firstRow] = screen.getAllByRole('row').slice(1)
     const deleteButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE })
     await user.click(deleteButton)
+    await user.click(await screen.findByRole('button', { name: 'OK' }))
 
     await waitFor(() =>
       expect($globalNotifications.get()).toEqual({
@@ -106,6 +117,26 @@ describe('ReactGenrePage', () => {
       })
     )
     expect(screen.getByText(genreMocks[0].name)).toBeInTheDocument()
+  })
+
+  it('asks for confirmation before deleting a genre without movies, deleting nothing when cancelled', async () => {
+    const user = userEvent.setup()
+    renderGenrePage(genreMocks)
+    expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
+
+    const [firstRow] = screen.getAllByRole('row').slice(1)
+    await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE }))
+
+    expect(
+      await screen.findByText(`Are you sure you want to delete the genre '${genreMocks[0].name}'?`)
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect($globalConfirmModal.get()).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+    expect($contextGenreList.get()).toEqual(genreMocks)
+    expect($globalLoading.get()).toBe(false)
   })
 
   it('opens a confirmation modal before deleting a genre with related movies, deleting it once confirmed', async () => {

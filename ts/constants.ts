@@ -32,6 +32,17 @@ export enum MOVIE_ERROR_MESSAGES {
   NOT_FOUND = 'Movie not found'
 }
 
+/** Builds the confirmation message shown before deleting an entity
+ *
+ * @param _entityType - Type of the entity about to be deleted, as shown to the user
+ * @param _entityName - Name of the entity about to be deleted
+ * @returns The confirmation message to display on the deletion modal
+ */
+export const buildDeleteConfirmationMessage = (
+  _entityType: 'actor' | 'genre',
+  _entityName: string
+): string => `Are you sure you want to delete the ${_entityType} '${_entityName}'?`
+
 /** Builds the confirmation message shown before deleting a genre that still has movies linked to it
  *
  * @param _genreName - Name of the genre about to be deleted
@@ -74,6 +85,7 @@ export enum ACTOR_LABELS {
 
 export enum ACTOR_SUCCESS_MESSAGES {
   CREATE = 'Actor created',
+  DELETE = 'Actor deleted',
   UPDATE = 'Actor updated'
 }
 

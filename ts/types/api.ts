@@ -8,11 +8,11 @@ export type CreateOrUpdateOne<InputEntity, OutputEntity = boolean> = (
 ) => Promise<OutputEntity>
 
 /** Used for `[DELETE]` API method
- * @param _identifier - string identifier to select an specific registry
- * and deleted from the database
+ * @typeParam InputEntity - Data needed to select the registry to be deleted from the
+ * database (could be an id or an object for owner-scoped deletions). `string` by default
  * @returns A `Promise` in shape of a boolean
  */
-export type DeleteOne = (_identifier: string) => Promise<boolean>
+export type DeleteOne<InputEntity = string> = (_identifier: InputEntity) => Promise<boolean>
 
 /** Used for `[GET]` API method. Focused on a list of elements/registries
  * @typeParam InputEntity - Data structure for database query (could be a string

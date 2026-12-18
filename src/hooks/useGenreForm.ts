@@ -17,6 +17,7 @@ import { publishNotification } from '@store/notifications'
 import {
   API_METHODS,
   API_URLS,
+  buildDeleteConfirmationMessage,
   buildGenreDeleteConfirmationMessage,
   GENRE_SUCCESS_MESSAGES,
   HTTP_STATUS
@@ -113,25 +114,19 @@ export const useGenreForm = (): FormHookProps<GenreWithMovieAmount> => {
     }
   }
 
-  const handleDelete = async (_genreToDelete: GenreWithMovieAmount) => {
+  const handleDelete = ({ id, moviesAmount, name }: GenreWithMovieAmount) => {
     setGlobalLoadingState(true)
 
-    if (_genreToDelete.moviesAmount && _genreToDelete.moviesAmount > 0) {
-      callConfirmModal({
-        content: buildGenreDeleteConfirmationMessage(
-          _genreToDelete.name,
-          _genreToDelete.moviesAmount
-        ),
-        onCancel: () => setGlobalLoadingState(false),
-        onOk: async () => {
-          await handleDeleteAction(_genreToDelete.id)
-          setGlobalLoadingState(false)
-        }
-      })
-    } else {
-      await handleDeleteAction(_genreToDelete.id)
-      setGlobalLoadingState(false)
-    }
+    callConfirmModal({
+      content: moviesAmount
+        ? buildGenreDeleteConfirmationMessage(name, moviesAmount)
+        : buildDeleteConfirmationMessage('genre', name),
+      onCancel: () => setGlobalLoadingState(false),
+      onOk: async () => {
+        await handleDeleteAction(id)
+        setGlobalLoadingState(false)
+      }
+    })
   }
 
   const invokeForm = () => {

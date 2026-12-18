@@ -5,7 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockReset } from 'vitest-mock-extended'
 
 import prisma from '../../prisma'
-import { createActor, getActorsList, getActorWithCountries, updateActor } from '../actors'
+import {
+  createActor,
+  deleteActor,
+  getActorsList,
+  getActorWithCountries,
+  updateActor
+} from '../actors'
 
 vi.mock('../../prisma', () => import('../mocks/prisma'))
 
@@ -275,6 +281,39 @@ describe('updateActor', () => {
 
     await expect(updateActor(buildInput())).rejects.toEqual(
       new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
+    )
+  })
+})
+
+describe('deleteActor', () => {
+  const [actor] = actorMocks
+  const deleteInput = { actorId: actor.id, loggedUserId: actor.userId }
+
+  it('deletes the actor scoped to its owner and resolves true', async () => {
+    mockedPrisma.actors.delete.mockResolvedValue(actor)
+
+    await expect(deleteActor(deleteInput)).resolves.toBe(true)
+    expect(mockedPrisma.actors.delete).toHaveBeenCalledWith({
+      where: { id: actor.id, userId: actor.userId }
+    })
+  })
+
+  it('returns a 404 when the actor is missing or belongs to another user (Prisma P2025)', async () => {
+    mockedPrisma.actors.delete.mockRejectedValue(
+      Object.assign(new Error('Record to delete does not exist'), { code: 'P2025' })
+    )
+
+    await expect(deleteActor(deleteInput)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
+    )
+  })
+
+  it('wraps any other rejection into a 500 HttpError carrying the original message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.actors.delete.mockRejectedValue(new Error('db down'))
+
+    await expect(deleteActor(deleteInput)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'db down')
     )
   })
 })
