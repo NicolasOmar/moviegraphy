@@ -1,3 +1,14 @@
+# [1.15.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.14.0...v1.15.0) (2026-12-18)
+
+### Bug Fixes
+
+* adding warning modal for actor delete action ([3b95766](https://github.com/NicolasOmar/moviegraphy/commit/3b9576690bafe29a04832ab05555502d3c6134a6))
+* several errors related to sonarcloud reports and snyk integration ([4165d39](https://github.com/NicolasOmar/moviegraphy/commit/4165d396c12fa41aff4e8ed0fec36e1051ad962f))
+
+### Features
+
+* adding delete feature in actor flow ([fe9edef](https://github.com/NicolasOmar/moviegraphy/commit/fe9edefbd38e02be40ada9421e7eb981062ee4a1))
+
 # [1.14.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.13.0...v1.14.0) (2026-12-14)
 
 ### Bug Fixes
