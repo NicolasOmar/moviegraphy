@@ -1,9 +1,9 @@
 import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS } from '@ts/constants'
+import { genreMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockReset } from 'vitest-mock-extended'
 
-import { genreMocks } from '../../../ts/mocks'
 import prisma from '../../prisma'
 import { createGenre, deleteGenre, getGenreList, updateGenre } from '../genres'
 

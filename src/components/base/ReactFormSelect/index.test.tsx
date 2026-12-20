@@ -58,6 +58,16 @@ describe('ReactFormSelect', () => {
     expect(screen.getByText('France')).toBeInTheDocument()
   })
 
+  it('filters options by their label when typing in the select', async () => {
+    renderWithForm()
+    const user = userEvent.setup()
+
+    await user.type(screen.getByRole('combobox'), 'Fra')
+
+    expect(await screen.findByTitle('France')).toBeInTheDocument()
+    expect(screen.queryByTitle('United States')).not.toBeInTheDocument()
+  })
+
   it('selects the matching form value when an option is clicked', async () => {
     const onValuesChange = vi.fn()
     renderWithForm(onValuesChange)

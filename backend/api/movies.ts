@@ -1,5 +1,4 @@
-import type { MoviesModel } from '@models'
-import type { MovieApiModel, MovieWithGenresModel } from '@ts-types/entities'
+import type { MovieApiModel, MovieWithRelationsModel } from '@ts-types/entities'
 
 import {
   type CreateOrUpdateOne,
@@ -8,112 +7,187 @@ import {
   type GetOne,
   HttpError
 } from '@ts-types/api'
-import { HTTP_STATUS, MOVIE_ERROR_MESSAGES } from '@ts/constants'
-import { parseApiErrorToHttpError, parseIdStringToArray } from '@ts/parsers'
+import { HTTP_STATUS, MOVIE_ERROR_MESSAGES, PRISMA_ERROR_CODES } from '@ts/constants'
+import { getPrismaErrorCode, parseApiErrorToHttpError, parseIdStringToArray } from '@ts/parsers'
 
 import prismaInstance from '../prisma'
 
-/** `[GET]` function for registered movies
+/** Maps Prisma errors to the HTTP errors a movie write should return
+ *
+ * - `P2025` (missing or foreign movie) becomes a 404
+ * - `P2003` (unknown country/genre id) becomes a 400
+ */
+const parseMovieWriteError = (_error: unknown, _apiPath: string): HttpError => {
+  const errorCode = getPrismaErrorCode(_error)
+
+  if (errorCode === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
+    return new HttpError(HTTP_STATUS.NOT_FOUND, MOVIE_ERROR_MESSAGES.NOT_FOUND)
+  }
+
+  if (errorCode === PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION) {
+    return new HttpError(HTTP_STATUS.BAD_REQUEST, MOVIE_ERROR_MESSAGES.INVALID_RELATIONS)
+  }
+
+  return parseApiErrorToHttpError(_error, _apiPath)
+}
+
+/** `[GET]` function for registered movies, including their related countries
  *
  * @param _loggedUserId - Logged user's id to access its registered movies
- * @returns A list of `MoviesModel`
+ * @returns A list of `MovieWithRelationsModel` (with `countries` flattened to `CountriesModel[]`)
  */
-export const getMovieList: GetMany<string, MoviesModel> = async _loggedUserId => {
+export const getMovieList: GetMany<string, MovieWithRelationsModel> = async _loggedUserId => {
   try {
-    return await prismaInstance.movies.findMany({ where: { userId: _loggedUserId } })
+    const movieList = await prismaInstance.movies.findMany({
+      include: { countries: { include: { country: true } } },
+      where: { userId: _loggedUserId }
+    })
+
+    return movieList.map(_movie => ({
+      ..._movie,
+      countries: _movie.countries.map(({ country }) => country)
+    }))
   } catch (_getMovieListError) {
     throw parseApiErrorToHttpError(_getMovieListError, '[GET /api/movies]')
   }
 }
 
-/** `[GET]` function for a single movie, including its related genres
+/** `[GET]` function for a single movie, including its related countries and genres
  *
  * - Scoped to the logged user, so a movie id belonging to another user is never returned
  *
  * @param _movieId - A string related to an existing movie in the database
  * @param _loggedUserId - Logged user's id to scope the lookup to its own movies
- * @returns The `MovieWithGenresModel` matching `_movieId`
+ * @returns The `MovieWithRelationsModel` matching `_movieId`
  */
-export const getMovieWithGenres: GetOne<
+export const getMovieWithRelations: GetOne<
   { loggedUserId: string; movieId: string },
-  MovieWithGenresModel
+  MovieWithRelationsModel
 > = async ({ loggedUserId, movieId }) => {
   try {
-    const movieWithGenres = await prismaInstance.movies.findUnique({
-      include: { genres: { include: { genre: true } } },
+    const movieWithRelations = await prismaInstance.movies.findUnique({
+      include: {
+        countries: { include: { country: true } },
+        genres: { include: { genre: true } }
+      },
       where: { id: movieId, userId: loggedUserId }
     })
 
-    if (!movieWithGenres) {
+    if (!movieWithRelations) {
       throw new HttpError(HTTP_STATUS.NOT_FOUND, MOVIE_ERROR_MESSAGES.NOT_FOUND)
     }
 
-    return { ...movieWithGenres, genres: movieWithGenres.genres.map(({ genre }) => genre) }
-  } catch (_getMovieWithGenresError) {
-    throw parseApiErrorToHttpError(_getMovieWithGenresError, '[GET /api/movies]')
+    return {
+      ...movieWithRelations,
+      countries: movieWithRelations.countries.map(({ country }) => country),
+      genres: movieWithRelations.genres.map(({ genre }) => genre)
+    }
+  } catch (_getMovieWithRelationsError) {
+    throw parseApiErrorToHttpError(_getMovieWithRelationsError, '[GET /api/movies]')
   }
 }
 
 /** `[CREATE]` function for movies
  *
  * @param _newMovie - A `MovieApiModel` object to be inserted into the database
- * @returns The new `MoviesModel`
+ * @returns The new movie as `MovieWithRelationsModel` (with `countries` flattened)
  */
-export const createMovie: CreateOrUpdateOne<MovieApiModel, MoviesModel> = async _newMovie => {
-  const { genres, loggedUserId, ...movieData } = _newMovie
+export const createMovie: CreateOrUpdateOne<
+  MovieApiModel,
+  MovieWithRelationsModel
+> = async _newMovie => {
+  const { countries, genres, loggedUserId, ...movieData } = _newMovie
+  const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
+    countryId: _countryId
+  }))
   const parsedGenres = parseIdStringToArray(genres).map(_genreId => ({ genreId: _genreId }))
 
   try {
-    return await prismaInstance.movies.create({
+    const createdMovie = await prismaInstance.movies.create({
       data: {
         ...movieData,
+        countries: { create: parsedCountries },
         genres: { create: parsedGenres },
         userId: loggedUserId
-      }
+      },
+      include: { countries: { include: { country: true } } }
     })
+
+    return {
+      ...createdMovie,
+      countries: createdMovie.countries.map(({ country }) => country)
+    }
   } catch (_createMovieError) {
-    throw parseApiErrorToHttpError(_createMovieError, '[POST /api/movies]')
+    throw parseMovieWriteError(_createMovieError, '[POST /api/movies]')
   }
 }
 
 /** `[UPDATE]` function for movies
  *
- * @param _modifiedMovie - A `MoviesModel` object to update an already created one
- * @returns The updated Movie as `MoviesModel`
+ * - Its related countries and genres are replaced by the provided ones in a single transaction
+ *
+ * @param _modifiedMovie - A `MovieApiModel` object to update an already created one
+ * @returns The updated movie as `MovieWithRelationsModel` (with `countries` flattened)
  */
-export const updateMovie: CreateOrUpdateOne<MovieApiModel, MoviesModel> = async _modifiedMovie => {
-  const { genres, id: movieId, loggedUserId, ...dataToUpdate } = _modifiedMovie
+export const updateMovie: CreateOrUpdateOne<
+  MovieApiModel,
+  MovieWithRelationsModel
+> = async _modifiedMovie => {
+  const { countries, genres, id: movieId, loggedUserId, ...dataToUpdate } = _modifiedMovie
+  const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
+    countryId: _countryId
+  }))
   const parsedGenres = parseIdStringToArray(genres).map(_genreId => ({ genreId: _genreId }))
 
   try {
-    const [, updatedMovie] = await prismaInstance.$transaction([
-      prismaInstance.genresOnMovies.deleteMany({ where: { movieId } }),
+    const [, , updatedMovie] = await prismaInstance.$transaction([
+      prismaInstance.genresOnMovies.deleteMany({
+        where: { movie: { userId: loggedUserId }, movieId }
+      }),
+      prismaInstance.countriesOnMovies.deleteMany({
+        where: { movie: { userId: loggedUserId }, movieId }
+      }),
       prismaInstance.movies.update({
         data: {
           ...dataToUpdate,
+          countries: { create: parsedCountries },
           genres: { create: parsedGenres }
         },
+        include: { countries: { include: { country: true } } },
         where: { id: movieId, userId: loggedUserId }
       })
     ])
 
-    return updatedMovie
+    return {
+      ...updatedMovie,
+      countries: updatedMovie.countries.map(({ country }) => country)
+    }
   } catch (_updateMovieError) {
-    throw parseApiErrorToHttpError(_updateMovieError, '[PATCH /api/movies]')
+    throw parseMovieWriteError(_updateMovieError, '[PATCH /api/movies]')
   }
 }
 
 /** `[DELETE]` function for a single movie
  *
- * @param _movieId - A string related to an existing movie in the database
+ * - Only deletes the movie if it belongs to the logged user
+ * - Its related `CountriesOnMovies` and `GenresOnMovies` records are removed via `ON DELETE CASCADE`
+ *
+ * @param _deleteMovieData - An object with the logged user's id and the movie's id
  * @returns A boolean `true`
  */
-export const deleteMovie: DeleteOne = async _movieId => {
+export const deleteMovie: DeleteOne<{ loggedUserId: string; movieId: string }> = async ({
+  loggedUserId,
+  movieId
+}) => {
   try {
-    await prismaInstance.movies.delete({ where: { id: _movieId } })
+    await prismaInstance.movies.delete({ where: { id: movieId, userId: loggedUserId } })
 
     return true
   } catch (_deleteMovieError) {
+    if (getPrismaErrorCode(_deleteMovieError) === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
+      throw new HttpError(HTTP_STATUS.NOT_FOUND, MOVIE_ERROR_MESSAGES.NOT_FOUND)
+    }
+
     throw parseApiErrorToHttpError(_deleteMovieError, '[DELETE /api/movies]')
   }
 }

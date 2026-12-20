@@ -1,3 +1,5 @@
+import type { CountriesModel } from '@models'
+
 import { HTTP_STATUS, USER_ERROR_MESSAGES } from './constants'
 import { HttpError } from './types/api'
 
@@ -56,19 +58,34 @@ export const parseRequestToModel = async <UserDefinedModel extends object>(
  *
  * - Accepts either a comma (or specific separator) separated string (as sent through `FormData`) or an array
  * - Filters out empty values, so an unselected/empty field never yields a bogus id
+ * - Removes duplicated values, so a repeated id never breaks the relation's composite primary key
  *
  * @param _concatenatedString - Raw `genres` value coming from a form submission
  * @param _separator - `_concatenatedString` separator to return the individual ones. Is a comma (`,`) by default
- * @returns An array of non-empty strings
+ * @returns An array of unique, non-empty strings
  */
 export const parseIdStringToArray = (
   _concatenatedString: string | string[],
   _separator: string = ','
-): string[] =>
-  (Array.isArray(_concatenatedString)
-    ? _concatenatedString
-    : _concatenatedString.split(_separator)
-  ).filter(Boolean)
+): string[] => [
+  ...new Set(
+    (Array.isArray(_concatenatedString)
+      ? _concatenatedString
+      : _concatenatedString.split(_separator)
+    ).filter(Boolean)
+  )
+]
+
+/** Reads the Prisma error code (like `P2025`) from an unknown thrown value
+ *
+ * @param _error - The error to inspect
+ * @returns The error's `code` if it has a string one, `undefined` otherwise
+ */
+export const getPrismaErrorCode = (_error: unknown): string | undefined => {
+  const errorCode = (_error as null | { code?: unknown })?.code
+
+  return typeof errorCode === 'string' ? errorCode : undefined
+}
 
 /** Extract Response's success message from the `/pages/api` request and
  * displays it as a user-defined entity (which is `object` by default)
@@ -166,3 +183,11 @@ export const parseValueToIsoDate = (_rawDate: Date | number | string): Date => {
 
   return new Date(dateIsoString)
 }
+
+/** Joins the names of a record's countries for a table cell
+ *
+ * @param _countries - Countries linked to the record
+ * @returns Comma-separated country names, empty when there are none
+ */
+export const parseCountriesToText = (_countries?: CountriesModel[]): string =>
+  _countries?.map(({ name }) => name).join(', ') ?? ''

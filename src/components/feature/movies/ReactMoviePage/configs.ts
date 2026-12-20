@@ -2,6 +2,7 @@ import type { MovieFormModel } from '@ts-types/entities'
 import type { FormConfig } from '@ts-types/forms'
 
 export const movieFormTitle = 'Create a new movie'
+export const movieUpdateFormTitle = 'Update movie'
 export const movieFormInputs: FormConfig<MovieFormModel> = [
   {
     config: {
@@ -36,10 +37,10 @@ export const movieFormInputs: FormConfig<MovieFormModel> = [
   },
   {
     config: {
-      label: 'Country',
-      name: 'countryMade',
-      rules: [{ message: 'Country is required', required: true }]
+      label: 'Countries',
+      name: 'countries',
+      rules: [{ message: 'At least one country is required', required: true }]
     },
-    type: 'input'
+    type: 'select'
   }
 ]

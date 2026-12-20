@@ -1,11 +1,15 @@
-import type { GenresModel, MoviesModel } from '@models'
-import type { MovieFormModel, MovieWithGenresModel } from '@ts/types/entities'
+import type { CountriesModel, GenresModel } from '@models'
+import type { MovieFormModel, MovieWithRelationsModel } from '@ts/types/entities'
 import type { FormConfig, FormHookProps } from '@ts/types/forms'
 
-import { movieFormInputs, movieFormTitle } from '@feature-components/movies/ReactMoviePage/configs'
+import {
+  movieFormInputs,
+  movieFormTitle,
+  movieUpdateFormTitle
+} from '@feature-components/movies/ReactMoviePage/configs'
 import { useStore } from '@nanostores/react'
 import { $globalLoading, setGlobalLoadingState } from '@store/loading'
-import { callFormModal, callViewModal } from '@store/modals'
+import { callConfirmModal, callFormModal, callViewModal } from '@store/modals'
 import {
   $contextSelectedMovie,
   addMovieToListContext,
@@ -14,7 +18,14 @@ import {
   updateSelectedMovieOnContext
 } from '@store/movies'
 import { publishNotification } from '@store/notifications'
-import { API_METHODS, API_URLS, HTTP_STATUS, MOVIE_SUCCESS_MESSAGES } from '@ts/constants'
+import {
+  API_METHODS,
+  API_URLS,
+  buildDeleteConfirmationMessage,
+  COMMON_ERROR_MESSAGES,
+  HTTP_STATUS,
+  MOVIE_SUCCESS_MESSAGES
+} from '@ts/constants'
 import { fetchWithAuth, publishFormError } from '@ts/helpers'
 import {
   parseModelToFormData,
@@ -25,28 +36,33 @@ import { Form } from 'antd'
 import { useCallback, useMemo, useState } from 'react'
 
 interface ReactMovieFormProps {
+  countryList: CountriesModel[]
   genreList: GenresModel[]
 }
 
-export const useMovieForm = ({ genreList }: ReactMovieFormProps): FormHookProps<MoviesModel> => {
+export const useMovieForm = ({
+  countryList,
+  genreList
+}: ReactMovieFormProps): FormHookProps<MovieWithRelationsModel> => {
   const isSystemLoading = useStore($globalLoading)
   const [movieForm] = Form.useForm<MovieFormModel>()
   const [searchValue, setSearchValue] = useState<null | string>(null)
 
-  $contextSelectedMovie.listen(_movie => {
-    if (_movie) {
-      movieForm.setFieldsValue({
-        ..._movie,
-        genres: _movie.genres?.map(({ id }) => id) ?? []
-      })
-    } else {
-      movieForm.resetFields()
-    }
-  })
-
   const memoizedFormInputs = useMemo(() => {
+    const parsedMovieInputs = movieFormInputs.map(_inputConfig =>
+      _inputConfig.config.name === 'countries'
+        ? {
+            ..._inputConfig,
+            config: {
+              ..._inputConfig.config,
+              options: countryList.map(_country => ({ label: _country.name, value: _country.id }))
+            }
+          }
+        : _inputConfig
+    )
+
     return [
-      ...movieFormInputs,
+      ...parsedMovieInputs,
       {
         config: {
           initialValue: [],
@@ -57,7 +73,7 @@ export const useMovieForm = ({ genreList }: ReactMovieFormProps): FormHookProps<
         type: 'select'
       }
     ] as FormConfig<MovieFormModel>
-  }, [genreList])
+  }, [countryList, genreList])
 
   const handleCancel = useCallback(() => {
     movieForm.resetFields()
@@ -67,125 +83,142 @@ export const useMovieForm = ({ genreList }: ReactMovieFormProps): FormHookProps<
   const handleMovieSubmit = async (_movieToSubmit: MovieFormModel) => {
     setGlobalLoadingState(true)
 
-    const movieInContext = $contextSelectedMovie.get()
-    const isInCreateMode = movieInContext == null
-    const movieToSend: MovieFormModel = isInCreateMode
-      ? _movieToSubmit
-      : { ..._movieToSubmit, id: movieInContext.id }
-    const movieFormData = parseModelToFormData(movieToSend)
-
-    if (isInCreateMode) {
-      const movieCreateResponse = await fetchWithAuth(API_URLS.MOVIES, {
+    try {
+      const movieInContext = $contextSelectedMovie.get()
+      const isInCreateMode = movieInContext === null
+      const movieFormData = parseModelToFormData(
+        isInCreateMode ? _movieToSubmit : { ..._movieToSubmit, id: movieInContext.id }
+      )
+      const movieSubmitResponse = await fetchWithAuth(API_URLS.MOVIES, {
         body: movieFormData,
-        method: API_METHODS.POST
+        method: isInCreateMode ? API_METHODS.POST : API_METHODS.PATCH
       })
 
-      if (movieCreateResponse.status !== HTTP_STATUS.OK) {
-        const errorMessage = await parseResponseErrorToMessage(movieCreateResponse)
+      if (movieSubmitResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(movieSubmitResponse)
         publishNotification({ content: errorMessage, type: 'error' })
-      } else {
-        const newMovieFinal = await parseResponseMessageToEntity<MoviesModel>(movieCreateResponse)
+        return
+      }
 
-        handleCancel()
-        addMovieToListContext(newMovieFinal)
+      const submittedMovie =
+        await parseResponseMessageToEntity<MovieWithRelationsModel>(movieSubmitResponse)
+
+      handleCancel()
+
+      if (isInCreateMode) {
+        addMovieToListContext(submittedMovie)
         publishNotification({ content: MOVIE_SUCCESS_MESSAGES.CREATE, type: 'success' })
-      }
-    } else {
-      const movieUpdateResponse = await fetchWithAuth(API_URLS.MOVIES, {
-        body: movieFormData,
-        method: API_METHODS.PATCH
-      })
-
-      if (movieUpdateResponse.status !== HTTP_STATUS.OK) {
-        const errorMessage = await parseResponseErrorToMessage(movieUpdateResponse)
-        publishNotification({ content: errorMessage, type: 'error' })
       } else {
-        const { countryMade, description, name, releaseYear } = _movieToSubmit
-
-        handleCancel()
-        updateMovieOnListContext({
-          countryMade,
-          description,
-          id: movieInContext.id,
-          name,
-          releaseYear,
-          userId: movieInContext.userId
-        })
-
-        publishNotification({
-          content: `Movie '${_movieToSubmit.name}' updated`,
-          type: 'success'
-        })
+        updateMovieOnListContext(submittedMovie)
+        publishNotification({ content: MOVIE_SUCCESS_MESSAGES.UPDATE, type: 'success' })
       }
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+    } finally {
+      setGlobalLoadingState(false)
     }
-
-    setGlobalLoadingState(false)
   }
 
-  const handleUpdate = async (_movieToEdit: MoviesModel) => {
-    setGlobalLoadingState(true)
-
-    const movieToUpdateResponse = await fetchWithAuth(`${API_URLS.MOVIES}/${_movieToEdit.id}`, {
-      method: API_METHODS.GET
-    })
-
-    if (movieToUpdateResponse.status !== HTTP_STATUS.OK) {
-      const errorMessage = await parseResponseErrorToMessage(movieToUpdateResponse)
-      publishNotification({ content: errorMessage, type: 'error' })
-    } else {
-      const movieToUpdate =
-        await parseResponseMessageToEntity<MovieWithGenresModel>(movieToUpdateResponse)
-
-      updateSelectedMovieOnContext(movieToUpdate)
-      invokeForm()
-    }
-
-    setGlobalLoadingState(false)
-  }
-
-  const handleDelete = async (_movieToDelete: MoviesModel) => {
-    setGlobalLoadingState(true)
-    const movieIdToDelete = parseModelToFormData({ id: _movieToDelete.id })
-
-    const movieDeleteResponse = await fetchWithAuth(API_URLS.MOVIES, {
-      body: movieIdToDelete,
-      method: API_METHODS.DELETE
-    })
-
-    if (movieDeleteResponse.status !== HTTP_STATUS.OK) {
-      const errorMessage = await parseResponseErrorToMessage(movieDeleteResponse)
-      publishNotification({ content: errorMessage, type: 'error' })
-    } else {
-      deleteMovieOnListContext(_movieToDelete.id)
-      updateSelectedMovieOnContext(null)
-      publishNotification({ content: MOVIE_SUCCESS_MESSAGES.DELETE, type: 'success' })
-    }
-
-    setGlobalLoadingState(false)
-  }
-
-  const invokeForm = () => {
+  const invokeMovieForm = (_formTitle: string = movieFormTitle) => {
     callFormModal({
       form: {
         formInputs: memoizedFormInputs,
         formInstance: movieForm,
-        formTitle: movieFormTitle,
+        formTitle: _formTitle,
         isLoading: isSystemLoading,
         onSubmit: handleMovieSubmit,
         onSubmitFailed: publishFormError
+      },
+      onCancel: handleCancel
+    })
+  }
+
+  const handleCreate = () => {
+    // A failed update leaves its movie selected; clear it so this submit creates
+    if ($contextSelectedMovie.get() !== null) {
+      handleCancel()
+    }
+
+    invokeMovieForm()
+  }
+
+  const handleUpdate = async (_movieToEdit: MovieWithRelationsModel) => {
+    setGlobalLoadingState(true)
+
+    try {
+      const movieToUpdateResponse = await fetchWithAuth(`${API_URLS.MOVIES}/${_movieToEdit.id}`, {
+        method: API_METHODS.GET
+      })
+
+      if (movieToUpdateResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(movieToUpdateResponse)
+        publishNotification({ content: errorMessage, type: 'error' })
+        return
       }
+
+      const movieToUpdate =
+        await parseResponseMessageToEntity<MovieWithRelationsModel>(movieToUpdateResponse)
+
+      updateSelectedMovieOnContext(movieToUpdate)
+      movieForm.setFieldsValue({
+        ...movieToUpdate,
+        countries: movieToUpdate.countries?.map(({ id }) => id) ?? [],
+        genres: movieToUpdate.genres?.map(({ id }) => id) ?? []
+      })
+      invokeMovieForm(movieUpdateFormTitle)
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+    } finally {
+      setGlobalLoadingState(false)
+    }
+  }
+
+  const handleDeleteAction = async (_movieId: string) => {
+    setGlobalLoadingState(true)
+
+    try {
+      const movieDeleteResponse = await fetchWithAuth(API_URLS.MOVIES, {
+        body: parseModelToFormData({ id: _movieId }),
+        method: API_METHODS.DELETE
+      })
+
+      if (movieDeleteResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(movieDeleteResponse)
+        publishNotification({ content: errorMessage, type: 'error' })
+        return
+      }
+
+      deleteMovieOnListContext(_movieId)
+
+      // Only a failed update leaves values to clear; a create draft must survive the deletion
+      if ($contextSelectedMovie.get() !== null) {
+        handleCancel()
+      }
+
+      publishNotification({ content: MOVIE_SUCCESS_MESSAGES.DELETE, type: 'success' })
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+    } finally {
+      setGlobalLoadingState(false)
+    }
+  }
+
+  const handleDelete = ({ id, name }: MovieWithRelationsModel) => {
+    callConfirmModal({
+      content: buildDeleteConfirmationMessage('movie', name),
+      onOk: () => handleDeleteAction(id)
     })
   }
 
   const handleSearch = (searchValue: string) =>
     setSearchValue(searchValue.length ? searchValue : null)
 
-  const handleView = (_movieToView: MoviesModel) => {
+  const handleView = (_movieToView: MovieWithRelationsModel) => {
     callViewModal({ content: _movieToView })
   }
 
   return {
-    handleCreate: invokeForm,
+    handleCreate,
     handleDelete,
     handleSearch,
     handleUpdate,

@@ -1,10 +1,10 @@
-import type { MoviesModel } from '@models'
 import type { APIRoute } from 'astro'
 
 import { createMovie, deleteMovie, updateMovie } from '@api/movies'
 import {
   type CustomAstroLocals,
   MovieCreateSchema,
+  MovieDeleteSchema,
   type MovieFormModel,
   MovieUpdateSchema
 } from '@ts-types/entities'
@@ -22,12 +22,12 @@ export const POST: APIRoute = async ({ locals, request }) => {
   }
 
   try {
-    const movieCreated = (await createMovie({
+    const movieCreated = await createMovie({
       ...newMovieModel,
       id: v6(),
       loggedUserId: (locals as CustomAstroLocals).loggedUserId,
       releaseYear: +newMovieModel.releaseYear
-    })) as MoviesModel
+    })
 
     return parseMessageToResponse(movieCreated, HTTP_STATUS.OK)
   } catch (_createMovieError) {
@@ -57,11 +57,20 @@ export const PATCH: APIRoute = async ({ locals, request }) => {
   }
 }
 
-export const DELETE: APIRoute = async ({ request }) => {
+export const DELETE: APIRoute = async ({ locals, request }) => {
   const deleteMovieModel = await parseRequestToModel<{ id: string }>(request)
+  const movieDeleteZod = await MovieDeleteSchema.safeParseAsync(deleteMovieModel)
+
+  if (movieDeleteZod.error) {
+    const movieDeleteZodError = movieDeleteZod.error.issues.map(({ message }) => message)
+    return parseMessageToResponse(movieDeleteZodError, HTTP_STATUS.BAD_REQUEST)
+  }
 
   try {
-    const deleteMovieResponse = await deleteMovie(deleteMovieModel.id)
+    const deleteMovieResponse = await deleteMovie({
+      loggedUserId: (locals as CustomAstroLocals).loggedUserId,
+      movieId: deleteMovieModel.id
+    })
 
     return parseMessageToResponse(deleteMovieResponse, HTTP_STATUS.OK)
   } catch (_deleteMovieError) {

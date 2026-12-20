@@ -29,7 +29,14 @@ export enum HTTP_STATUS {
 }
 
 export enum MOVIE_ERROR_MESSAGES {
+  INVALID_RELATIONS = 'One or more selected countries or genres do not exist',
   NOT_FOUND = 'Movie not found'
+}
+
+/** Prisma error codes handled by the API layer */
+export enum PRISMA_ERROR_CODES {
+  FOREIGN_KEY_VIOLATION = 'P2003',
+  RECORD_NOT_FOUND = 'P2025'
 }
 
 /** Builds the confirmation message shown before deleting an entity
@@ -39,7 +46,7 @@ export enum MOVIE_ERROR_MESSAGES {
  * @returns The confirmation message to display on the deletion modal
  */
 export const buildDeleteConfirmationMessage = (
-  _entityType: 'actor' | 'genre',
+  _entityType: 'actor' | 'genre' | 'movie',
   _entityName: string
 ): string => `Are you sure you want to delete the ${_entityType} '${_entityName}'?`
 
@@ -126,5 +133,6 @@ export enum MOVIE_LABELS {
 
 export enum MOVIE_SUCCESS_MESSAGES {
   CREATE = 'Movie created',
-  DELETE = 'Movie deleted'
+  DELETE = 'Movie deleted',
+  UPDATE = 'Movie updated'
 }

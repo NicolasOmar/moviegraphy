@@ -18,6 +18,7 @@ export const ReactFormSelect = <T,>({
       mode="multiple"
       options={options}
       placeholder={placeholder}
+      showSearch={{ optionFilterProp: 'label' }}
     />
   </Form.Item>
 )
