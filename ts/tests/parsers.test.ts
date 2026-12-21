@@ -2,16 +2,16 @@ import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
 import { describe, expect, it, vi } from 'vitest'
 
-import { countryMocks, movieMocks } from '../mocks'
+import { countryMocks, genreMocks, movieMocks } from '../mocks'
 import {
   getPrismaErrorCode,
   parseApiErrorToHttpError,
-  parseCountriesToText,
   parseFormDataToModel,
   parseHttpErrorToResponse,
   parseIdStringToArray,
   parseMessageToResponse,
   parseModelToFormData,
+  parseNamesToText,
   parseRequestToModel,
   parseResponseErrorToMessage,
   parseValueToIsoDate
@@ -95,14 +95,18 @@ describe('getPrismaErrorCode', () => {
   )
 })
 
-describe('parseCountriesToText', () => {
+describe('parseNamesToText', () => {
   it('joins the country names with a comma and a space', () => {
-    expect(parseCountriesToText(countryMocks)).toBe(countryMocks.map(({ name }) => name).join(', '))
+    expect(parseNamesToText(countryMocks)).toBe(countryMocks.map(({ name }) => name).join(', '))
+  })
+
+  it('joins genre names the same way', () => {
+    expect(parseNamesToText(genreMocks)).toBe(genreMocks.map(({ name }) => name).join(', '))
   })
 
   it('returns an empty string for undefined or empty lists', () => {
-    expect(parseCountriesToText(undefined)).toBe('')
-    expect(parseCountriesToText([])).toBe('')
+    expect(parseNamesToText(undefined)).toBe('')
+    expect(parseNamesToText([])).toBe('')
   })
 })
 

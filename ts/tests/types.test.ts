@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { HttpError } from '../types/api'
 import {
   ActorUpdateSchema,
+  GenreDeleteSchema,
   MovieCreateSchema,
   MovieDeleteSchema,
   MovieUpdateSchema
@@ -107,5 +108,16 @@ describe('MovieDeleteSchema', () => {
       MovieDeleteSchema.safeParse({ extra: 'x', id: '8f3c1a2e-1111-4a1a-9a1a-000000000001' })
         .success
     ).toBe(false)
+  })
+})
+
+describe('GenreDeleteSchema', () => {
+  it('accepts a uuid id only', () => {
+    const id = '8f3c1a2e-1111-4a1a-9a1a-000000000001'
+
+    expect(GenreDeleteSchema.safeParse({ id }).success).toBe(true)
+    expect(GenreDeleteSchema.safeParse({ id: 'abc' }).success).toBe(false)
+    expect(GenreDeleteSchema.safeParse({}).success).toBe(false)
+    expect(GenreDeleteSchema.safeParse({ extra: 'x', id }).success).toBe(false)
   })
 })

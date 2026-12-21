@@ -18,7 +18,8 @@ import { ReactMoviePage } from './index'
 
 const columns = [
   { dataIndex: 'name', title: 'Name' },
-  { dataIndex: 'countries', title: 'Countries' }
+  { dataIndex: 'countries', title: 'Countries' },
+  { dataIndex: 'genres', title: 'Genres' }
 ]
 
 const moviesWithCountries = movieMocks.map((movie, index) => ({
@@ -328,6 +329,23 @@ describe('ReactMoviePage', () => {
     expect(
       within(modal).getByText(countryMocks.map(({ name }) => name).join(', '))
     ).toBeInTheDocument()
+  })
+
+  it('renders the genres column as comma-joined names, empty when none, and shows them in the view modal', async () => {
+    const user = userEvent.setup()
+    const moviesWithGenres = [
+      { ...moviesWithCountries[0], genres: genreMocks },
+      { ...moviesWithCountries[1], genres: [] }
+    ]
+    renderMoviePage(moviesWithGenres)
+    const genreNames = genreMocks.map(({ name }) => name).join(', ')
+    expect(await screen.findByText(genreNames)).toBeInTheDocument()
+
+    const [firstRow, secondRow] = screen.getAllByRole('row').slice(1)
+    expect(within(secondRow).queryByText(genreMocks[0].name)).not.toBeInTheDocument()
+    await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW }))
+
+    expect(within(screen.getByRole('dialog')).getByText(genreNames)).toBeInTheDocument()
   })
 
   it('renders an empty countries cell when the movie has no countries loaded', async () => {

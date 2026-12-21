@@ -1,5 +1,3 @@
-import type { CountriesModel } from '@models'
-
 import { HTTP_STATUS, USER_ERROR_MESSAGES } from './constants'
 import { HttpError } from './types/api'
 
@@ -184,10 +182,10 @@ export const parseValueToIsoDate = (_rawDate: Date | number | string): Date => {
   return new Date(dateIsoString)
 }
 
-/** Joins the names of a record's countries for a table cell
+/** Joins the names of a record's related entities (countries, genres...) for a table cell
  *
- * @param _countries - Countries linked to the record
- * @returns Comma-separated country names, empty when there are none
+ * @param _namedRecords - Related records that carry a `name`
+ * @returns Comma-separated names, empty when there are none
  */
-export const parseCountriesToText = (_countries?: CountriesModel[]): string =>
-  _countries?.map(({ name }) => name).join(', ') ?? ''
+export const parseNamesToText = (_namedRecords?: Array<{ name: string }>): string =>
+  _namedRecords?.map(({ name }) => name).join(', ') ?? ''

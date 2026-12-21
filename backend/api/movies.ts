@@ -1,4 +1,4 @@
-import type { CountriesModel } from '@models'
+import type { CountriesModel, GenresModel } from '@models'
 import type { MovieApiModel, MovieWithRelationsModel } from '@ts-types/entities'
 
 import {
@@ -13,18 +13,24 @@ import { getPrismaErrorCode, parseApiErrorToHttpError, parseIdStringToArray } fr
 
 import prismaInstance from '../prisma'
 
-const MOVIE_INCLUDE_COUNTRIES = { countries: { include: { country: true } } } as const
+const MOVIE_INCLUDE_RELATIONS = {
+  countries: { include: { country: true } },
+  genres: { include: { genre: true } }
+} as const
 
-/** Flattens a movie's `countries` join records into plain `CountriesModel[]`
+/** Flattens a movie's `countries` and `genres` join records into plain model arrays
  *
- * @param _movie - A movie fetched with `MOVIE_INCLUDE_COUNTRIES`
- * @returns The same movie with `countries` as `CountriesModel[]`
+ * @param _movie - A movie fetched with `MOVIE_INCLUDE_RELATIONS`
+ * @returns The same movie with `countries` as `CountriesModel[]` and `genres` as `GenresModel[]`
  */
-const flattenMovieCountries = <T extends { countries: { country: CountriesModel }[] }>(
+const flattenMovieRelations = <
+  T extends { countries: { country: CountriesModel }[]; genres: { genre: GenresModel }[] }
+>(
   _movie: T
 ) => ({
   ..._movie,
-  countries: _movie.countries.map(({ country }) => country)
+  countries: _movie.countries.map(({ country }) => country),
+  genres: _movie.genres.map(({ genre }) => genre)
 })
 
 /** Ensures every genre id belongs to the logged user
@@ -69,19 +75,19 @@ const parseMovieWriteError = (_error: unknown, _apiPath: string): HttpError => {
   return parseApiErrorToHttpError(_error, _apiPath)
 }
 
-/** `[GET]` function for registered movies, including their related countries
+/** `[GET]` function for registered movies, including their related countries and genres
  *
  * @param _loggedUserId - Logged user's id to access its registered movies
- * @returns A list of `MovieWithRelationsModel` (with `countries` flattened to `CountriesModel[]`)
+ * @returns A list of `MovieWithRelationsModel` (with `countries` and `genres` flattened)
  */
 export const getMovieList: GetMany<string, MovieWithRelationsModel> = async _loggedUserId => {
   try {
     const movieList = await prismaInstance.movies.findMany({
-      include: MOVIE_INCLUDE_COUNTRIES,
+      include: MOVIE_INCLUDE_RELATIONS,
       where: { userId: _loggedUserId }
     })
 
-    return movieList.map(flattenMovieCountries)
+    return movieList.map(flattenMovieRelations)
   } catch (_getMovieListError) {
     throw parseApiErrorToHttpError(_getMovieListError, '[GET /api/movies]')
   }
@@ -101,10 +107,7 @@ export const getMovieWithRelations: GetOne<
 > = async ({ loggedUserId, movieId }) => {
   try {
     const movieWithRelations = await prismaInstance.movies.findUnique({
-      include: {
-        ...MOVIE_INCLUDE_COUNTRIES,
-        genres: { include: { genre: true } }
-      },
+      include: MOVIE_INCLUDE_RELATIONS,
       where: { id: movieId, userId: loggedUserId }
     })
 
@@ -112,10 +115,7 @@ export const getMovieWithRelations: GetOne<
       throw new HttpError(HTTP_STATUS.NOT_FOUND, MOVIE_ERROR_MESSAGES.NOT_FOUND)
     }
 
-    return {
-      ...flattenMovieCountries(movieWithRelations),
-      genres: movieWithRelations.genres.map(({ genre }) => genre)
-    }
+    return flattenMovieRelations(movieWithRelations)
   } catch (_getMovieWithRelationsError) {
     throw parseApiErrorToHttpError(_getMovieWithRelationsError, '[GET /api/movies]')
   }
@@ -124,7 +124,7 @@ export const getMovieWithRelations: GetOne<
 /** `[CREATE]` function for movies
  *
  * @param _newMovie - A `MovieApiModel` object to be inserted into the database
- * @returns The new movie as `MovieWithRelationsModel` (with `countries` flattened)
+ * @returns The new movie as `MovieWithRelationsModel` (with `countries` and `genres` flattened)
  */
 export const createMovie: CreateOrUpdateOne<
   MovieApiModel,
@@ -147,10 +147,10 @@ export const createMovie: CreateOrUpdateOne<
         genres: { create: parsedGenres },
         userId: loggedUserId
       },
-      include: MOVIE_INCLUDE_COUNTRIES
+      include: MOVIE_INCLUDE_RELATIONS
     })
 
-    return flattenMovieCountries(createdMovie)
+    return flattenMovieRelations(createdMovie)
   } catch (_createMovieError) {
     throw parseMovieWriteError(_createMovieError, '[POST /api/movies]')
   }
@@ -161,7 +161,7 @@ export const createMovie: CreateOrUpdateOne<
  * - Its related countries and genres are replaced by the provided ones in a single transaction
  *
  * @param _modifiedMovie - A `MovieApiModel` object to update an already created one
- * @returns The updated movie as `MovieWithRelationsModel` (with `countries` flattened)
+ * @returns The updated movie as `MovieWithRelationsModel` (with `countries` and `genres` flattened)
  */
 export const updateMovie: CreateOrUpdateOne<
   MovieApiModel,
@@ -190,12 +190,12 @@ export const updateMovie: CreateOrUpdateOne<
           countries: { create: parsedCountries },
           genres: { create: parsedGenres }
         },
-        include: MOVIE_INCLUDE_COUNTRIES,
+        include: MOVIE_INCLUDE_RELATIONS,
         where: { id: movieId, userId: loggedUserId }
       })
     ])
 
-    return flattenMovieCountries(updatedMovie)
+    return flattenMovieRelations(updatedMovie)
   } catch (_updateMovieError) {
     throw parseMovieWriteError(_updateMovieError, '[PATCH /api/movies]')
   }

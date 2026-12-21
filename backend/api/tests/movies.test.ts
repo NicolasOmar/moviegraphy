@@ -21,6 +21,14 @@ beforeEach(() => {
   mockReset(mockedPrisma)
 })
 
+const INCLUDE_RELATIONS = {
+  countries: { include: { country: true } },
+  genres: { include: { genre: true } }
+}
+
+const buildGenreLinks = (movieId: string, genres = [genreMocks[0]]) =>
+  genres.map(genre => ({ assignedAt: new Date(), genre, genreId: genre.id, movieId }))
+
 const buildCountryLinks = (movieId: string, countries = [countryMocks[0]]) =>
   countries.map(country => ({
     assignedAt: new Date(),
@@ -30,20 +38,23 @@ const buildCountryLinks = (movieId: string, countries = [countryMocks[0]]) =>
   }))
 
 describe('getMovieList', () => {
-  it('resolves the movies owned by the logged user with their countries flattened from the join records', async () => {
+  it('resolves the movies owned by the logged user with their countries and genres flattened from the join records', async () => {
     const moviesWithLinks = movieMocks.map(movie => ({
       ...movie,
-      countries: buildCountryLinks(movie.id, countryMocks)
+      countries: buildCountryLinks(movie.id, countryMocks),
+      genres: buildGenreLinks(movie.id)
     }))
     mockedPrisma.movies.findMany.mockResolvedValue(moviesWithLinks)
 
     const result = await getMovieList(movieMocks[0].userId)
 
     expect(mockedPrisma.movies.findMany).toHaveBeenCalledWith({
-      include: { countries: { include: { country: true } } },
+      include: INCLUDE_RELATIONS,
       where: { userId: movieMocks[0].userId }
     })
-    expect(result).toEqual(movieMocks.map(movie => ({ ...movie, countries: countryMocks })))
+    expect(result).toEqual(
+      movieMocks.map(movie => ({ ...movie, countries: countryMocks, genres: [genreMocks[0]] }))
+    )
   })
 
   it('wraps any other rejection into a 500 HttpError carrying the original message', async () => {
@@ -70,10 +81,7 @@ describe('getMovieWithRelations', () => {
     const result = await getMovieWithRelations({ loggedUserId: movie.userId, movieId: movie.id })
 
     expect(mockedPrisma.movies.findUnique).toHaveBeenCalledWith({
-      include: {
-        countries: { include: { country: true } },
-        genres: { include: { genre: true } }
-      },
+      include: INCLUDE_RELATIONS,
       where: { id: movie.id, userId: movie.userId }
     })
     expect(result).toEqual({ ...movie, countries: [country], genres: [genre] })
@@ -107,7 +115,8 @@ describe('createMovie', () => {
     mockedPrisma.genres.count.mockResolvedValue(1)
     mockedPrisma.movies.create.mockResolvedValue({
       ...movie,
-      countries: buildCountryLinks(movie.id, countryMocks)
+      countries: buildCountryLinks(movie.id, countryMocks),
+      genres: buildGenreLinks(movie.id)
     } as never)
 
     const result = await createMovie({ ...movieForm, countries, genres, loggedUserId: userId })
@@ -119,16 +128,16 @@ describe('createMovie', () => {
         genres: { create: [{ genreId: genres }] },
         userId
       },
-      include: { countries: { include: { country: true } } }
+      include: INCLUDE_RELATIONS
     })
-    expect(result).toEqual({ ...movie, countries: countryMocks })
+    expect(result).toEqual({ ...movie, countries: countryMocks, genres: [genreMocks[0]] })
   })
 
   it('creates a movie with no genre links when genres is an empty string, instead of a bogus empty genreId', async () => {
     const [movie] = movieMocks
     const { userId, ...movieForm } = movie
     const countries = countryMocks[0].id
-    mockedPrisma.movies.create.mockResolvedValue({ ...movie, countries: [] } as never)
+    mockedPrisma.movies.create.mockResolvedValue({ ...movie, countries: [], genres: [] } as never)
 
     await createMovie({ ...movieForm, countries, genres: '', loggedUserId: userId })
 
@@ -139,7 +148,7 @@ describe('createMovie', () => {
         genres: { create: [] },
         userId
       },
-      include: { countries: { include: { country: true } } }
+      include: INCLUDE_RELATIONS
     })
   })
 
@@ -174,11 +183,15 @@ describe('genre ownership', () => {
     ['updateMovie', (genres: string) => updateMovie({ ...input, genres })]
   ])('%s checks the genres belong to the logged user, deduping ids', async (_name, call) => {
     mockedPrisma.genres.count.mockResolvedValue(2)
-    mockedPrisma.movies.create.mockResolvedValue({ ...movieMocks[0], countries: [] } as never)
+    mockedPrisma.movies.create.mockResolvedValue({
+      ...movieMocks[0],
+      countries: [],
+      genres: []
+    } as never)
     mockedPrisma.$transaction.mockResolvedValue([
       { count: 0 },
       { count: 0 },
-      { ...movieMocks[0], countries: [] }
+      { ...movieMocks[0], countries: [], genres: [] }
     ])
 
     await call(`${genreA.id},${genreB.id},${genreA.id}`)
@@ -217,11 +230,15 @@ describe('genre ownership', () => {
     ['createMovie', () => createMovie({ ...input, genres: '' })],
     ['updateMovie', () => updateMovie({ ...input, genres: '' })]
   ])('%s skips the ownership query when no genres are sent', async (_name, call) => {
-    mockedPrisma.movies.create.mockResolvedValue({ ...movieMocks[0], countries: [] } as never)
+    mockedPrisma.movies.create.mockResolvedValue({
+      ...movieMocks[0],
+      countries: [],
+      genres: []
+    } as never)
     mockedPrisma.$transaction.mockResolvedValue([
       { count: 0 },
       { count: 0 },
-      { ...movieMocks[0], countries: [] }
+      { ...movieMocks[0], countries: [], genres: [] }
     ])
 
     await call()
@@ -242,12 +259,17 @@ describe('updateMovie', () => {
     mockedPrisma.countriesOnMovies.deleteMany.mockResolvedValue({ count: 1 })
     mockedPrisma.movies.update.mockResolvedValue({
       ...movie,
-      countries: buildCountryLinks(movie.id, countryMocks)
+      countries: buildCountryLinks(movie.id, countryMocks),
+      genres: buildGenreLinks(movie.id)
     } as never)
     mockedPrisma.$transaction.mockResolvedValue([
       { count: 1 },
       { count: 1 },
-      { ...movie, countries: buildCountryLinks(movie.id, countryMocks) }
+      {
+        ...movie,
+        countries: buildCountryLinks(movie.id, countryMocks),
+        genres: buildGenreLinks(movie.id)
+      }
     ])
 
     const result = await updateMovie({ ...movieForm, countries, genres, loggedUserId: userId })
@@ -264,10 +286,10 @@ describe('updateMovie', () => {
         countries: { create: countryMocks.map(({ id: countryId }) => ({ countryId })) },
         genres: { create: [{ genreId: genres }] }
       },
-      include: { countries: { include: { country: true } } },
+      include: INCLUDE_RELATIONS,
       where: { id, userId }
     })
-    expect(result).toEqual({ ...movie, countries: countryMocks })
+    expect(result).toEqual({ ...movie, countries: countryMocks, genres: [genreMocks[0]] })
   })
 
   it('updates a movie with no genre links when genres is an empty string, instead of a bogus empty genreId', async () => {
@@ -278,7 +300,7 @@ describe('updateMovie', () => {
     mockedPrisma.$transaction.mockResolvedValue([
       { count: 1 },
       { count: 1 },
-      { ...movie, countries: [] }
+      { ...movie, countries: [], genres: [] }
     ])
 
     await updateMovie({ ...movieForm, countries, genres: '', loggedUserId: userId })
@@ -289,7 +311,7 @@ describe('updateMovie', () => {
         countries: { create: [{ countryId: countries }] },
         genres: { create: [] }
       },
-      include: { countries: { include: { country: true } } },
+      include: INCLUDE_RELATIONS,
       where: { id, userId }
     })
   })
@@ -364,7 +386,7 @@ describe('write error mapping', () => {
   it('dedupes repeated country ids before building the nested create', async () => {
     const [movie] = movieMocks
     const id = countryMocks[0].id
-    mockedPrisma.movies.create.mockResolvedValue({ ...movie, countries: [] } as never)
+    mockedPrisma.movies.create.mockResolvedValue({ ...movie, countries: [], genres: [] } as never)
 
     await createMovie({ ...input, countries: `${id},${id}` })
 

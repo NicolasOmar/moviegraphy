@@ -4,6 +4,7 @@ import { createGenre, deleteGenre, updateGenre } from '@api/genres'
 import {
   type CustomAstroLocals,
   GenreCreateSchema,
+  GenreDeleteSchema,
   type GenreFormModel,
   GenreUpdateSchema
 } from '@ts-types/entities'
@@ -52,14 +53,23 @@ export const PATCH: APIRoute = async ({ locals, request }) => {
   }
 }
 
-export const DELETE: APIRoute = async ({ request }) => {
+export const DELETE: APIRoute = async ({ locals, request }) => {
   const deleteGenreModel = await parseRequestToModel<{ id: string }>(request)
+  const genreDeleteZod = await GenreDeleteSchema.safeParseAsync(deleteGenreModel)
+
+  if (genreDeleteZod.error) {
+    const genreDeleteZodError = genreDeleteZod.error.issues.map(({ message }) => message)
+    return parseMessageToResponse(genreDeleteZodError, HTTP_STATUS.BAD_REQUEST)
+  }
 
   try {
-    const deleteGenreResponse = await deleteGenre(deleteGenreModel.id)
+    const deleteGenreResponse = await deleteGenre({
+      genreId: deleteGenreModel.id,
+      loggedUserId: (locals as CustomAstroLocals).loggedUserId
+    })
 
     return parseMessageToResponse(deleteGenreResponse, HTTP_STATUS.OK)
-  } catch (_deleteMovieError) {
-    return parseHttpErrorToResponse(_deleteMovieError)
+  } catch (_deleteGenreError) {
+    return parseHttpErrorToResponse(_deleteGenreError)
   }
 }

@@ -9,7 +9,7 @@ import { useActorForm } from '@hooks/useActorForm'
 import { useStore } from '@nanostores/react'
 import { $contextActorList, setActorListOnContext } from '@store/actors'
 import { ACTOR_LABELS, COMMON_LABELS } from '@ts/constants'
-import { parseCountriesToText } from '@ts/parsers'
+import { parseNamesToText } from '@ts/parsers'
 import { Button } from 'antd'
 import { type FC, useEffect, useMemo } from 'react'
 
@@ -25,7 +25,7 @@ const parseDateColumn = <Column extends { dataIndex?: unknown }>(_column: Column
     : _column
 
 const parseCountriesColumn = <Column extends { dataIndex?: unknown }>(_column: Column) =>
-  _column.dataIndex === 'countries' ? { ..._column, render: parseCountriesToText } : _column
+  _column.dataIndex === 'countries' ? { ..._column, render: parseNamesToText } : _column
 
 const parseGenderColumn =
   (_genderList: GendersModel[]) =>

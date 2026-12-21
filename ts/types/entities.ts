@@ -79,6 +79,11 @@ export const GenreUpdateSchema = z.strictObject({
   id: z.uuid()
 })
 
+/** Used at `/pages/api` for data validation */
+export const GenreDeleteSchema = z.strictObject({
+  id: z.uuid()
+})
+
 // ---------- MOVIES / INTERFACES ----------
 /** Used at `/backend/api` for [CREATE] and [UPDATE] API methods */
 export type MovieApiModel = CustomAstroLocals & MovieFormModel

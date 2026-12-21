@@ -9,9 +9,12 @@ import { useMovieForm } from '@hooks/useMovieForm'
 import { useStore } from '@nanostores/react'
 import { $contextMovieList, setMovieListOnContext } from '@store/movies'
 import { COMMON_LABELS, MOVIE_LABELS } from '@ts/constants'
-import { parseCountriesToText } from '@ts/parsers'
+import { parseNamesToText } from '@ts/parsers'
 import { Button } from 'antd'
 import { type FC, useEffect, useMemo } from 'react'
+
+/** Relation columns holding `{ name }` records, rendered as comma-joined names */
+const NAMED_RELATION_COLUMNS = new Set(['countries', 'genres'])
 
 interface ReactMoviePageProps extends ReactTableProps<MovieWithRelationsModel> {
   countryList: CountriesModel[]
@@ -75,10 +78,10 @@ export const ReactMoviePage: FC<ReactMoviePageProps> = ({
           )
 
     const parsedColumns = columns.map(_column =>
-      'dataIndex' in _column && _column.dataIndex === 'countries'
+      'dataIndex' in _column && NAMED_RELATION_COLUMNS.has(String(_column.dataIndex))
         ? {
             ..._column,
-            render: parseCountriesToText
+            render: parseNamesToText
           }
         : _column
     )
