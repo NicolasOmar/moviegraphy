@@ -1,24 +1,32 @@
 import { ReactForm } from '@base-components/ReactForm'
 import { useStore } from '@nanostores/react'
+import { $globalLoading } from '@store/loading'
 import { $globalFormModal, clearFormModal } from '@store/modals'
 import { COMMON_LABELS } from '@ts/constants'
 import { Modal } from 'antd'
 
 export const ReactModalForm = () => {
   const globalFormModalStatus = useStore($globalFormModal)
+  const isSystemLoading = useStore($globalLoading)
 
   if (globalFormModalStatus === null) {
     return null
   }
 
-  const handleOk = (_formData: unknown) => {
+  const handleOk = async (_formData: unknown) => {
+    // A pending submit must not start a second one
+    if (isSystemLoading) {
+      return
+    }
+
     if (globalFormModalStatus.onOk) {
       globalFormModalStatus.onOk()
     }
 
-    globalFormModalStatus.form.onSubmit(_formData)
-
-    clearFormModal()
+    // Stay open (values intact) when the submit fails so the user can fix the input
+    if (await globalFormModalStatus.form.onSubmit(_formData)) {
+      clearFormModal()
+    }
   }
 
   const handleCancel = () => {
@@ -64,6 +72,7 @@ export const ReactModalForm = () => {
               type: 'text'
             }
           ],
+          isLoading: isSystemLoading,
           onSubmit: handleOk,
           onSubmitFailed: handleFail
         }}

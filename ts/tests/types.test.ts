@@ -63,6 +63,14 @@ describe('MovieCreateSchema / MovieUpdateSchema', () => {
     ).toBe(true)
   })
 
+  it('accepts a null or omitted description', () => {
+    expect(MovieCreateSchema.safeParse({ ...validMovie, description: null }).success).toBe(true)
+    expect(MovieCreateSchema.safeParse(validMovie).success).toBe(true)
+    expect(
+      MovieCreateSchema.safeParse({ ...validMovie, description: 'x'.repeat(301) }).success
+    ).toBe(false)
+  })
+
   it('rejects an empty countries string with the required-country message', () => {
     const result = MovieCreateSchema.safeParse({ ...validMovie, countries: '' })
 

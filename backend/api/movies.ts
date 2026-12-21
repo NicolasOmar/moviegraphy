@@ -1,3 +1,4 @@
+import type { CountriesModel } from '@models'
 import type { MovieApiModel, MovieWithRelationsModel } from '@ts-types/entities'
 
 import {
@@ -11,6 +12,43 @@ import { HTTP_STATUS, MOVIE_ERROR_MESSAGES, PRISMA_ERROR_CODES } from '@ts/const
 import { getPrismaErrorCode, parseApiErrorToHttpError, parseIdStringToArray } from '@ts/parsers'
 
 import prismaInstance from '../prisma'
+
+const MOVIE_INCLUDE_COUNTRIES = { countries: { include: { country: true } } } as const
+
+/** Flattens a movie's `countries` join records into plain `CountriesModel[]`
+ *
+ * @param _movie - A movie fetched with `MOVIE_INCLUDE_COUNTRIES`
+ * @returns The same movie with `countries` as `CountriesModel[]`
+ */
+const flattenMovieCountries = <T extends { countries: { country: CountriesModel }[] }>(
+  _movie: T
+) => ({
+  ..._movie,
+  countries: _movie.countries.map(({ country }) => country)
+})
+
+/** Ensures every genre id belongs to the logged user
+ *
+ * - Uses the same error for non-existent and foreign genres, so other users' data is not leaked
+ * - Skips the query when no genres were sent
+ *
+ * @param _genreIds - Unique genre ids to verify
+ * @param _loggedUserId - Logged user's id
+ * @throws `HttpError` 400 when any genre is not owned by the logged user
+ */
+const assertGenresOwnedByUser = async (_genreIds: string[], _loggedUserId: string) => {
+  if (!_genreIds.length) {
+    return
+  }
+
+  const ownedGenres = await prismaInstance.genres.count({
+    where: { id: { in: _genreIds }, userId: _loggedUserId }
+  })
+
+  if (ownedGenres !== _genreIds.length) {
+    throw new HttpError(HTTP_STATUS.BAD_REQUEST, MOVIE_ERROR_MESSAGES.INVALID_GENRES)
+  }
+}
 
 /** Maps Prisma errors to the HTTP errors a movie write should return
  *
@@ -39,14 +77,11 @@ const parseMovieWriteError = (_error: unknown, _apiPath: string): HttpError => {
 export const getMovieList: GetMany<string, MovieWithRelationsModel> = async _loggedUserId => {
   try {
     const movieList = await prismaInstance.movies.findMany({
-      include: { countries: { include: { country: true } } },
+      include: MOVIE_INCLUDE_COUNTRIES,
       where: { userId: _loggedUserId }
     })
 
-    return movieList.map(_movie => ({
-      ..._movie,
-      countries: _movie.countries.map(({ country }) => country)
-    }))
+    return movieList.map(flattenMovieCountries)
   } catch (_getMovieListError) {
     throw parseApiErrorToHttpError(_getMovieListError, '[GET /api/movies]')
   }
@@ -67,7 +102,7 @@ export const getMovieWithRelations: GetOne<
   try {
     const movieWithRelations = await prismaInstance.movies.findUnique({
       include: {
-        countries: { include: { country: true } },
+        ...MOVIE_INCLUDE_COUNTRIES,
         genres: { include: { genre: true } }
       },
       where: { id: movieId, userId: loggedUserId }
@@ -78,8 +113,7 @@ export const getMovieWithRelations: GetOne<
     }
 
     return {
-      ...movieWithRelations,
-      countries: movieWithRelations.countries.map(({ country }) => country),
+      ...flattenMovieCountries(movieWithRelations),
       genres: movieWithRelations.genres.map(({ genre }) => genre)
     }
   } catch (_getMovieWithRelationsError) {
@@ -100,9 +134,12 @@ export const createMovie: CreateOrUpdateOne<
   const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
     countryId: _countryId
   }))
-  const parsedGenres = parseIdStringToArray(genres).map(_genreId => ({ genreId: _genreId }))
+  const genreIds = parseIdStringToArray(genres)
+  const parsedGenres = genreIds.map(_genreId => ({ genreId: _genreId }))
 
   try {
+    await assertGenresOwnedByUser(genreIds, loggedUserId)
+
     const createdMovie = await prismaInstance.movies.create({
       data: {
         ...movieData,
@@ -110,13 +147,10 @@ export const createMovie: CreateOrUpdateOne<
         genres: { create: parsedGenres },
         userId: loggedUserId
       },
-      include: { countries: { include: { country: true } } }
+      include: MOVIE_INCLUDE_COUNTRIES
     })
 
-    return {
-      ...createdMovie,
-      countries: createdMovie.countries.map(({ country }) => country)
-    }
+    return flattenMovieCountries(createdMovie)
   } catch (_createMovieError) {
     throw parseMovieWriteError(_createMovieError, '[POST /api/movies]')
   }
@@ -137,9 +171,12 @@ export const updateMovie: CreateOrUpdateOne<
   const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
     countryId: _countryId
   }))
-  const parsedGenres = parseIdStringToArray(genres).map(_genreId => ({ genreId: _genreId }))
+  const genreIds = parseIdStringToArray(genres)
+  const parsedGenres = genreIds.map(_genreId => ({ genreId: _genreId }))
 
   try {
+    await assertGenresOwnedByUser(genreIds, loggedUserId)
+
     const [, , updatedMovie] = await prismaInstance.$transaction([
       prismaInstance.genresOnMovies.deleteMany({
         where: { movie: { userId: loggedUserId }, movieId }
@@ -153,15 +190,12 @@ export const updateMovie: CreateOrUpdateOne<
           countries: { create: parsedCountries },
           genres: { create: parsedGenres }
         },
-        include: { countries: { include: { country: true } } },
+        include: MOVIE_INCLUDE_COUNTRIES,
         where: { id: movieId, userId: loggedUserId }
       })
     ])
 
-    return {
-      ...updatedMovie,
-      countries: updatedMovie.countries.map(({ country }) => country)
-    }
+    return flattenMovieCountries(updatedMovie)
   } catch (_updateMovieError) {
     throw parseMovieWriteError(_updateMovieError, '[PATCH /api/movies]')
   }

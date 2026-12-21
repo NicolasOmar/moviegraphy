@@ -19,6 +19,7 @@ import {
   API_URLS,
   buildDeleteConfirmationMessage,
   buildGenreDeleteConfirmationMessage,
+  COMMON_ERROR_MESSAGES,
   GENRE_SUCCESS_MESSAGES,
   HTTP_STATUS
 } from '@ts/constants'
@@ -41,45 +42,35 @@ export const useGenreForm = (): FormHookProps<GenreWithMovieAmount> => {
     }
   }, [selectedGenreInContext, genreForm])
 
-  const handleGenreSubmit = async (_genreToSubmit: GenreFormModel) => {
+  const handleGenreSubmit = async (_genreToSubmit: GenreFormModel): Promise<boolean> => {
     setGlobalLoadingState(true)
 
-    const selectedGenre = $contextSelectedGenre.get()
-    const isInCreateMode = selectedGenre === null
+    try {
+      const selectedGenre = $contextSelectedGenre.get()
+      const isInCreateMode = selectedGenre === null
 
-    const genreToSend: GenreFormModel = isInCreateMode
-      ? _genreToSubmit
-      : { ..._genreToSubmit, id: selectedGenre.id }
-    const genreFormData = parseModelToFormData(genreToSend)
-
-    if (isInCreateMode) {
-      const genreCreateResponse = await fetchWithAuth(API_URLS.GENRES, {
-        body: genreFormData,
-        method: API_METHODS.POST
+      const genreToSend: GenreFormModel = isInCreateMode
+        ? _genreToSubmit
+        : { ..._genreToSubmit, id: selectedGenre.id }
+      const genreSubmitResponse = await fetchWithAuth(API_URLS.GENRES, {
+        body: parseModelToFormData(genreToSend),
+        method: isInCreateMode ? API_METHODS.POST : API_METHODS.PATCH
       })
 
-      if (genreCreateResponse.status !== HTTP_STATUS.OK) {
-        const errorMessage = await parseResponseErrorToMessage(genreCreateResponse)
+      if (genreSubmitResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(genreSubmitResponse)
         publishNotification({ content: errorMessage, type: 'error' })
-      } else {
-        const newGenre = (await genreCreateResponse.json()).message as GenresModel
+        return false
+      }
 
-        genreForm.resetFields()
+      genreForm.resetFields()
+
+      if (isInCreateMode) {
+        const newGenre = (await genreSubmitResponse.json()).message as GenresModel
+
         addGenreToListContext(newGenre)
         publishNotification({ content: GENRE_SUCCESS_MESSAGES.CREATE, type: 'success' })
-      }
-    } else {
-      const genreUpdateResponse = await fetchWithAuth(API_URLS.GENRES, {
-        body: genreFormData,
-        method: API_METHODS.PATCH
-      })
-
-      if (genreUpdateResponse.status !== HTTP_STATUS.OK) {
-        const errorMessage = await parseResponseErrorToMessage(genreUpdateResponse)
-        publishNotification({ content: errorMessage, type: 'error' })
       } else {
-        genreForm.resetFields()
-
         updateSelectedGenreOnContext(null)
         updateGenresOnListContext({
           ...selectedGenre,
@@ -91,9 +82,14 @@ export const useGenreForm = (): FormHookProps<GenreWithMovieAmount> => {
           type: 'success'
         })
       }
-    }
 
-    setGlobalLoadingState(false)
+      return true
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+      return false
+    } finally {
+      setGlobalLoadingState(false)
+    }
   }
 
   const handleDeleteAction = async (_genreId: string) => {

@@ -80,7 +80,7 @@ export const useMovieForm = ({
     updateSelectedMovieOnContext(null)
   }, [movieForm])
 
-  const handleMovieSubmit = async (_movieToSubmit: MovieFormModel) => {
+  const handleMovieSubmit = async (_movieToSubmit: MovieFormModel): Promise<boolean> => {
     setGlobalLoadingState(true)
 
     try {
@@ -97,7 +97,7 @@ export const useMovieForm = ({
       if (movieSubmitResponse.status !== HTTP_STATUS.OK) {
         const errorMessage = await parseResponseErrorToMessage(movieSubmitResponse)
         publishNotification({ content: errorMessage, type: 'error' })
-        return
+        return false
       }
 
       const submittedMovie =
@@ -112,8 +112,11 @@ export const useMovieForm = ({
         updateMovieOnListContext(submittedMovie)
         publishNotification({ content: MOVIE_SUCCESS_MESSAGES.UPDATE, type: 'success' })
       }
+
+      return true
     } catch {
       publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+      return false
     } finally {
       setGlobalLoadingState(false)
     }

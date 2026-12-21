@@ -57,6 +57,24 @@ describe('POST', () => {
     expect(await response.json()).toEqual({ message: { ...movie, countries: [countryMocks[0]] } })
   })
 
+  it.each(['null', 'undefined'])(
+    'accepts a missing description sent as the string %s (parsed to null) and returns 200',
+    async description => {
+      const [movie] = movieMocks
+      const formData = new FormData()
+      formData.append('name', movie.name)
+      formData.append('description', description)
+      formData.append('countries', countryMocks[0].id)
+      formData.append('releaseYear', String(movie.releaseYear))
+      mockedCreateMovie.mockResolvedValue({ ...movie, countries: [countryMocks[0]] })
+
+      const response = await POST(buildContext(formData, 'POST'))
+
+      expect(response.status).toBe(200)
+      expect(mockedCreateMovie).toHaveBeenCalledWith(expect.objectContaining({ description: null }))
+    }
+  )
+
   it('returns 400 with the joined Zod issue messages when the payload fails schema validation', async () => {
     const formData = new FormData()
     formData.append('name', 'The Matrix')

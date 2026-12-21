@@ -1,4 +1,5 @@
 export enum ACTOR_ERROR_MESSAGES {
+  INVALID_RELATIONS = 'One or more selected countries or the gender do not exist',
   NAME_ALREADY_USED = 'Name already used',
   NOT_FOUND = 'Actor not found'
 }
@@ -29,6 +30,7 @@ export enum HTTP_STATUS {
 }
 
 export enum MOVIE_ERROR_MESSAGES {
+  INVALID_GENRES = 'One or more selected genres do not exist',
   INVALID_RELATIONS = 'One or more selected countries or genres do not exist',
   NOT_FOUND = 'Movie not found'
 }

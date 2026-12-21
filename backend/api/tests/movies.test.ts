@@ -104,6 +104,7 @@ describe('createMovie', () => {
     const { userId, ...movieForm } = movie
     const genres = genreMocks[0].id
     const countries = countryMocks.map(({ id }) => id).join(',')
+    mockedPrisma.genres.count.mockResolvedValue(1)
     mockedPrisma.movies.create.mockResolvedValue({
       ...movie,
       countries: buildCountryLinks(movie.id, countryMocks)
@@ -151,10 +152,81 @@ describe('createMovie', () => {
       createMovie({
         ...movieForm,
         countries: countryMocks[0].id,
-        genres: '[]',
+        genres: '',
         loggedUserId: userId
       })
     ).rejects.toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'unique constraint failed'))
+  })
+})
+
+describe('genre ownership', () => {
+  const { userId, ...movieForm } = movieMocks[0]
+  const [genreA, genreB] = genreMocks
+  const input = {
+    ...movieForm,
+    countries: countryMocks[0].id,
+    genres: genreA.id,
+    loggedUserId: userId
+  }
+
+  it.each([
+    ['createMovie', (genres: string) => createMovie({ ...input, genres })],
+    ['updateMovie', (genres: string) => updateMovie({ ...input, genres })]
+  ])('%s checks the genres belong to the logged user, deduping ids', async (_name, call) => {
+    mockedPrisma.genres.count.mockResolvedValue(2)
+    mockedPrisma.movies.create.mockResolvedValue({ ...movieMocks[0], countries: [] } as never)
+    mockedPrisma.$transaction.mockResolvedValue([
+      { count: 0 },
+      { count: 0 },
+      { ...movieMocks[0], countries: [] }
+    ])
+
+    await call(`${genreA.id},${genreB.id},${genreA.id}`)
+
+    expect(mockedPrisma.genres.count).toHaveBeenCalledWith({
+      where: { id: { in: [genreA.id, genreB.id] }, userId }
+    })
+  })
+
+  it.each([
+    [
+      'createMovie',
+      (genres: string) => createMovie({ ...input, genres }),
+      () => mockedPrisma.movies.create
+    ],
+    [
+      'updateMovie',
+      (genres: string) => updateMovie({ ...input, genres }),
+      () => mockedPrisma.$transaction
+    ]
+  ])(
+    '%s rejects with 400 and writes nothing when a genre is not owned',
+    async (_name, call, getWrite) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      mockedPrisma.genres.count.mockResolvedValue(1)
+
+      await expect(call(`${genreA.id},${genreB.id}`)).rejects.toEqual(
+        new HttpError(HTTP_STATUS.BAD_REQUEST, MOVIE_ERROR_MESSAGES.INVALID_GENRES)
+      )
+      expect(getWrite()).not.toHaveBeenCalled()
+      expect(mockedPrisma.movies.update).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([
+    ['createMovie', () => createMovie({ ...input, genres: '' })],
+    ['updateMovie', () => updateMovie({ ...input, genres: '' })]
+  ])('%s skips the ownership query when no genres are sent', async (_name, call) => {
+    mockedPrisma.movies.create.mockResolvedValue({ ...movieMocks[0], countries: [] } as never)
+    mockedPrisma.$transaction.mockResolvedValue([
+      { count: 0 },
+      { count: 0 },
+      { ...movieMocks[0], countries: [] }
+    ])
+
+    await call()
+
+    expect(mockedPrisma.genres.count).not.toHaveBeenCalled()
   })
 })
 
@@ -165,6 +237,7 @@ describe('updateMovie', () => {
     const { id, ...dataToUpdate } = movieForm
     const genres = genreMocks[0].id
     const countries = countryMocks.map(({ id: countryId }) => countryId).join(',')
+    mockedPrisma.genres.count.mockResolvedValue(1)
     mockedPrisma.genresOnMovies.deleteMany.mockResolvedValue({ count: 1 })
     mockedPrisma.countriesOnMovies.deleteMany.mockResolvedValue({ count: 1 })
     mockedPrisma.movies.update.mockResolvedValue({

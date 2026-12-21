@@ -104,7 +104,7 @@ export const MovieCreateSchema = z.strictObject({
   countries: z
     .string()
     .refine(_countries => _countries.split(',').some(Boolean), 'At least one country is required'),
-  description: z.string().max(300).optional(),
+  description: z.string().max(300).nullish(),
   genres: z.string().optional(),
   name: z.string().max(150),
   releaseYear: z.coerce.number().min(1850).max(3000)

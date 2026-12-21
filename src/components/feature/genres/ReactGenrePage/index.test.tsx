@@ -231,6 +231,27 @@ describe('ReactGenrePage', () => {
     )
     expect(await screen.findByText('Horror')).toBeInTheDocument()
     expect($globalNotifications.get()).toEqual({ content: 'Genre created', type: 'success' })
+    await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument())
+  })
+
+  it('shows the unexpected-error notification, keeps the form open and resets loading when the request throws', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockRejectedValueOnce(new Error('network down'))
+    renderGenrePage(genreMocks)
+    expect(await screen.findByText('Sci-Fi')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '+ New Genre' }))
+    await user.type(await screen.findByLabelText('Name'), 'Horror')
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() =>
+      expect($globalNotifications.get()).toEqual({
+        content: COMMON_ERROR_MESSAGES.UNEXPECTED,
+        type: 'error'
+      })
+    )
+    expect($globalLoading.get()).toBe(false)
+    expect(screen.getByLabelText('Name')).toHaveValue('Horror')
   })
 
   it('shows an error notification and does not touch the list when genre creation fails', async () => {
@@ -254,6 +275,7 @@ describe('ReactGenrePage', () => {
       })
     )
     expect($contextGenreList.get()).toEqual(genreMocks)
+    expect(screen.getByLabelText('Name')).toHaveValue('Sci-Fi')
   })
 
   it('updates a genre via a PATCH request, replacing it in the list and clearing the selection', async () => {
@@ -311,7 +333,9 @@ describe('ReactGenrePage', () => {
         type: 'error'
       })
     )
-    expect(screen.getByText(genreMocks[0].name)).toBeInTheDocument()
+    expect(screen.getAllByText(genreMocks[0].name).length).toBeGreaterThan(0)
+    expect(screen.getByLabelText('Name')).toHaveValue('Comedy')
+    expect($contextSelectedGenre.get()).toEqual(genreMocks[0])
   })
 
   it('shows a form-error notification when the create form is submitted with an empty name', async () => {

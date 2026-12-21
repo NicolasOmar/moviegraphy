@@ -156,6 +156,7 @@ describe('ReactMoviePage', () => {
     expect(getSentFormData('POST').get('countries')).toBe(countryMocks[0].id)
     expect(await screen.findByText('John Wick')).toBeInTheDocument()
     expect($globalNotifications.get()).toEqual({ content: 'Movie created', type: 'success' })
+    await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeInTheDocument())
   })
 
   it('shows an error notification and does not touch the list when movie creation fails', async () => {
@@ -182,6 +183,9 @@ describe('ReactMoviePage', () => {
       })
     )
     expect($contextMovieList.get()).toEqual(moviesWithCountries)
+    // The modal stays open with what the user typed so it can be fixed
+    expect(screen.getByLabelText('Name')).toHaveValue('The Matrix')
+    expect(screen.getByLabelText('Year of release')).toHaveValue(1999)
   })
 
   it('updates a movie via a GET-then-PATCH flow, pre-filling its countries and replacing it in the list with the API response', async () => {
@@ -240,6 +244,30 @@ describe('ReactMoviePage', () => {
     })
   })
 
+  it('pre-fills the genre ids of the fetched movie and sends them back on update', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ message: { ...moviesWithCountries[0], genres: [genreMocks[0]] } }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: moviesWithCountries[0] }), { status: 200 })
+      )
+    renderMoviePage(moviesWithCountries)
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
+
+    const [firstRow] = screen.getAllByRole('row').slice(1)
+    await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.EDIT }))
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(movieMocks[0].name))
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => expect(getSentFormData('PATCH')).toBeDefined())
+    expect(getSentFormData('PATCH').get('genres')).toBe(genreMocks[0].id)
+  })
+
   it('opens the edit form with no countries selected when the fetched movie carries none', async () => {
     const user = userEvent.setup()
     vi.mocked(fetch).mockResolvedValueOnce(
@@ -280,6 +308,8 @@ describe('ReactMoviePage', () => {
     await waitFor(() =>
       expect($globalNotifications.get()).toEqual({ content: 'Update failed', type: 'error' })
     )
+    expect(screen.getByLabelText('Name')).toHaveValue(movieMocks[0].name)
+    expect($contextSelectedMovie.get()).not.toBeNull()
     expect($contextMovieList.get()).toEqual(moviesWithCountries)
   })
 
