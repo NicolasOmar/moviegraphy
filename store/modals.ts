@@ -8,7 +8,7 @@ export interface FormModalModel<UserDefinedEntity, AlternativeEntity = object> e
 > {
   cancelText?: string
   dataToEdit?: UserDefinedEntity
-  form: Omit<ReactFormProps<UserDefinedEntity>, 'formButtons'>
+  form: FormModalFormProps<UserDefinedEntity>
   handleDelete?: (_deleteOption: AlternativeEntity) => Promise<void>
   okText?: string
 }
@@ -22,6 +22,14 @@ interface ConfirmModalModel {
   onCancel?: () => void
   onOk?: () => void
   title?: string
+}
+
+/** `onSubmit` resolves to `true` when the save succeeded; the modal stays open on `false` */
+type FormModalFormProps<UserDefinedEntity> = Omit<
+  ReactFormProps<UserDefinedEntity>,
+  'formButtons' | 'onSubmit'
+> & {
+  onSubmit: (submittedFormData: UserDefinedEntity) => Promise<boolean>
 }
 
 export const $globalConfirmModal = atom<ConfirmModalModel | null>(null)

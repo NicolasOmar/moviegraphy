@@ -42,9 +42,12 @@ const actorsListColumns = [
 ]
 
 const loggedUserId = (Astro.locals as CustomAstroLocals).loggedUserId
-const countryList = await getCountryList(null).catch(() => [])
-const genderList = await getGenderList(null).catch(() => [])
-const actorsList = await getActorsList(loggedUserId).catch(() => [])
+// Independent reads: run them in parallel instead of one round trip after another
+const [countryList, genderList, actorsList] = await Promise.all([
+  getCountryList(null).catch(() => []),
+  getGenderList(null).catch(() => []),
+  getActorsList(loggedUserId).catch(() => [])
+])
 ---
 
 <NavigationLayout>

@@ -79,27 +79,37 @@ export const GenreUpdateSchema = z.strictObject({
   id: z.uuid()
 })
 
+/** Used at `/pages/api` for data validation */
+export const GenreDeleteSchema = z.strictObject({
+  id: z.uuid()
+})
+
 // ---------- MOVIES / INTERFACES ----------
 /** Used at `/backend/api` for [CREATE] and [UPDATE] API methods */
 export type MovieApiModel = CustomAstroLocals & MovieFormModel
 
 /** Used at `/components` and `/pages/api` for data handling */
 export type MovieFormModel = Omit<MoviesModel, 'userId'> & {
+  countries: string | string[]
   genres: string | string[]
 }
 
-/** Used at `/pages/api/movies/[id]` GET call to return the the movie model
- * with its related `GenresModel`
+/** Used at `/pages/api/movies` and `/pages/api/movies/[id]` calls to return the movie model
+ * with its related `CountriesModel` and/or `GenresModel` (each one only when requested)
  */
-export type MovieWithGenresModel = MoviesModel & {
+export type MovieWithRelationsModel = MoviesModel & {
+  countries?: CountriesModel[]
   genres?: GenresModel[]
 }
 
 // ---------- MOVIES / SCHEMAS ----------
 /** Used at `/pages/api` for data validation */
 export const MovieCreateSchema = z.strictObject({
-  countryMade: z.string(),
-  description: z.string().max(300).optional(),
+  // Ids arrive comma-joined, so "," or "" must not count as a selected country
+  countries: z
+    .string()
+    .refine(_countries => _countries.split(',').some(Boolean), 'At least one country is required'),
+  description: z.string().max(300).nullish(),
   genres: z.string().optional(),
   name: z.string().max(150),
   releaseYear: z.coerce.number().min(1850).max(3000)
@@ -108,6 +118,11 @@ export const MovieCreateSchema = z.strictObject({
 /** Used at `/pages/api` for data validation */
 export const MovieUpdateSchema = z.strictObject({
   ...MovieCreateSchema.shape,
+  id: z.uuid()
+})
+
+/** Used at `/pages/api` for data validation */
+export const MovieDeleteSchema = z.strictObject({
   id: z.uuid()
 })
 

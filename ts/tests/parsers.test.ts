@@ -2,14 +2,16 @@ import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
 import { describe, expect, it, vi } from 'vitest'
 
-import { movieMocks } from '../mocks'
+import { countryMocks, genreMocks, movieMocks } from '../mocks'
 import {
+  getPrismaErrorCode,
   parseApiErrorToHttpError,
   parseFormDataToModel,
   parseHttpErrorToResponse,
   parseIdStringToArray,
   parseMessageToResponse,
   parseModelToFormData,
+  parseNamesToText,
   parseRequestToModel,
   parseResponseErrorToMessage,
   parseValueToIsoDate
@@ -24,7 +26,6 @@ describe('parseModelToFormData', () => {
     expect(formData.get('id')).toBe(movie.id)
     expect(formData.get('name')).toBe(movie.name)
     expect(formData.get('description')).toBe(movie.description)
-    expect(formData.get('countryMade')).toBe(movie.countryMade)
     expect(formData.get('releaseYear')).toBe(String(movie.releaseYear))
   })
 })
@@ -37,7 +38,6 @@ describe('parseFormDataToModel', () => {
     const parsedModel = parseFormDataToModel<Record<string, string>>(formData)
 
     expect(parsedModel).toEqual({
-      countryMade: movie.countryMade,
       description: movie.description,
       id: movie.id,
       name: movie.name,
@@ -66,13 +66,47 @@ describe('parseRequestToModel', () => {
     const parsedModel = await parseRequestToModel<Record<string, string>>(request)
 
     expect(parsedModel).toEqual({
-      countryMade: movie.countryMade,
       description: movie.description,
       id: movie.id,
       name: movie.name,
       releaseYear: String(movie.releaseYear),
       userId: movie.userId
     })
+  })
+})
+
+describe('parseIdStringToArray dedupe', () => {
+  it('removes repeated ids from strings and arrays, keeping first-seen order', () => {
+    expect(parseIdStringToArray('a,b,a')).toEqual(['a', 'b'])
+    expect(parseIdStringToArray(['a', 'a', 'b'])).toEqual(['a', 'b'])
+  })
+})
+
+describe('getPrismaErrorCode', () => {
+  it('returns the string code of an error-like value', () => {
+    expect(getPrismaErrorCode({ code: 'P2025' })).toBe('P2025')
+  })
+
+  it.each([[null], [undefined], ['P2025'], [{}], [{ code: 2025 }]])(
+    'returns undefined for %j',
+    value => {
+      expect(getPrismaErrorCode(value)).toBeUndefined()
+    }
+  )
+})
+
+describe('parseNamesToText', () => {
+  it('joins the country names with a comma and a space', () => {
+    expect(parseNamesToText(countryMocks)).toBe(countryMocks.map(({ name }) => name).join(', '))
+  })
+
+  it('joins genre names the same way', () => {
+    expect(parseNamesToText(genreMocks)).toBe(genreMocks.map(({ name }) => name).join(', '))
+  })
+
+  it('returns an empty string for undefined or empty lists', () => {
+    expect(parseNamesToText(undefined)).toBe('')
+    expect(parseNamesToText([])).toBe('')
   })
 })
 

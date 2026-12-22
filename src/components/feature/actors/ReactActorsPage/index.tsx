@@ -1,5 +1,6 @@
 import type { ReactTableProps } from '@base-components/ReactTable'
-import type { ActorsModel, CountriesModel, GendersModel } from '@models'
+import type { CountriesModel, GendersModel } from '@models'
+import type { ActorWithCountriesModel } from '@ts/types/entities'
 
 import { DeleteOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
@@ -8,6 +9,7 @@ import { useActorForm } from '@hooks/useActorForm'
 import { useStore } from '@nanostores/react'
 import { $contextActorList, setActorListOnContext } from '@store/actors'
 import { ACTOR_LABELS, COMMON_LABELS } from '@ts/constants'
+import { parseNamesToText } from '@ts/parsers'
 import { Button } from 'antd'
 import { type FC, useEffect, useMemo } from 'react'
 
@@ -22,7 +24,21 @@ const parseDateColumn = <Column extends { dataIndex?: unknown }>(_column: Column
       }
     : _column
 
-interface ReactActorsPageProps extends ReactTableProps<ActorsModel> {
+const parseCountriesColumn = <Column extends { dataIndex?: unknown }>(_column: Column) =>
+  _column.dataIndex === 'countries' ? { ..._column, render: parseNamesToText } : _column
+
+const parseGenderColumn =
+  (_genderList: GendersModel[]) =>
+  <Column extends { dataIndex?: unknown }>(_column: Column) =>
+    _column.dataIndex === 'genderId'
+      ? {
+          ..._column,
+          render: (_genderId: string) =>
+            _genderList.find(({ id }) => id === _genderId)?.name ?? _genderId
+        }
+      : _column
+
+interface ReactActorsPageProps extends ReactTableProps<ActorWithCountriesModel> {
   countryList: CountriesModel[]
   genderList: GendersModel[]
 }
@@ -54,7 +70,7 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
   const memoizedActorTableConfig = useMemo(() => {
     const optionsColumn = {
       key: 'options',
-      render: (_singleActor: ActorsModel) => (
+      render: (_singleActor: ActorWithCountriesModel) => (
         <>
           <ReactIconButton
             disabled={isLoading}
@@ -87,10 +103,25 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
           )
 
     return {
-      columns: [...columns.map(parseDateColumn), optionsColumn],
+      columns: [
+        ...columns
+          .map(parseDateColumn)
+          .map(parseCountriesColumn)
+          .map(parseGenderColumn(genderList)),
+        optionsColumn
+      ],
       dataSource: filteredDataSoruce
     }
-  }, [columns, actorListInContext, isLoading, searchTerm, handleUpdate, handleDelete, handleView])
+  }, [
+    columns,
+    actorListInContext,
+    genderList,
+    isLoading,
+    searchTerm,
+    handleUpdate,
+    handleDelete,
+    handleView
+  ])
 
   return (
     <ReactComposedTable

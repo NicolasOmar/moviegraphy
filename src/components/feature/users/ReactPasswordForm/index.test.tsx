@@ -89,7 +89,9 @@ describe('ReactPasswordForm', () => {
     await user.type(screen.getByLabelText('Repeat new password'), 'somethingElse123')
     await user.click(screen.getByRole('button', { name: 'Update' }))
 
-    expect(await screen.findAllByText('Both passwords do not match')).toHaveLength(1)
+    // Typing only validates "Repeat new password"; submitting validates every field asynchronously,
+    // so "New password" reports the mismatch too. Wait for that settled state instead of racing it.
+    await waitFor(() => expect(screen.getAllByText('Both passwords do not match')).toHaveLength(2))
     expect(fetch).not.toHaveBeenCalled()
   })
 })

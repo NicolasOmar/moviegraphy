@@ -127,6 +127,8 @@ npm run db:migrate
 npm run db:seed
 ```
 
+> Upgrading an existing database that already has movies? Run `npm run db:seed` **before** `npm run db:migrate`: the `integrate_countries_on_movies` migration links each movie to a seeded country and aborts if movies exist but countries don't.
+
 ## How to run it
 Once you install all the needed dependencies, simply execute
 ```sh

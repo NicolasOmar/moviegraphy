@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 
-import { getMovieWithGenres } from '@api/movies'
+import { getMovieWithRelations } from '@api/movies'
 import { type CustomAstroLocals } from '@ts-types/entities'
 import { HTTP_STATUS } from '@ts/constants'
 import { parseHttpErrorToResponse, parseMessageToResponse } from '@ts/parsers'
@@ -9,13 +9,13 @@ export const GET: APIRoute = async ({ locals, params }) => {
   const movieId = params.id as string
 
   try {
-    const movieCreated = await getMovieWithGenres({
+    const movieFound = await getMovieWithRelations({
       loggedUserId: (locals as CustomAstroLocals).loggedUserId,
       movieId
     })
 
-    return parseMessageToResponse(movieCreated, HTTP_STATUS.OK)
-  } catch (_getMovieWithGenresError) {
-    return parseHttpErrorToResponse(_getMovieWithGenresError)
+    return parseMessageToResponse(movieFound, HTTP_STATUS.OK)
+  } catch (_getMovieWithRelationsError) {
+    return parseHttpErrorToResponse(_getMovieWithRelationsError)
   }
 }

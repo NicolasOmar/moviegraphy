@@ -1,6 +1,7 @@
 ---
 import type { CustomAstroLocals } from '@ts-types/entities'
 
+import { getCountryList } from '@api/countries'
 import { getGenreList } from '@api/genres'
 import { getMovieList } from '@api/movies'
 import { ReactMoviePage } from '@feature-components/movies/ReactMoviePage'
@@ -24,15 +25,24 @@ const movieListColumns = [
     title: 'Year of release'
   },
   {
-    dataIndex: 'countryMade',
-    key: 'countryMade',
-    title: 'Country'
+    dataIndex: 'countries',
+    key: 'countries',
+    title: 'Countries'
+  },
+  {
+    dataIndex: 'genres',
+    key: 'genres',
+    title: 'Genres'
   }
 ]
 
 const loggedUserId = (Astro.locals as CustomAstroLocals).loggedUserId
-const genreList = await getGenreList(loggedUserId).catch(() => [])
-const movieList = await getMovieList(loggedUserId).catch(() => [])
+// Independent reads: run them in parallel instead of one round trip after another
+const [countryList, genreList, movieList] = await Promise.all([
+  getCountryList(null).catch(() => []),
+  getGenreList(loggedUserId).catch(() => []),
+  getMovieList(loggedUserId).catch(() => [])
+])
 ---
 
 <NavigationLayout>
@@ -40,6 +50,7 @@ const movieList = await getMovieList(loggedUserId).catch(() => [])
     <ReactMoviePage
       client:visible
       columns={movieListColumns}
+      countryList={countryList}
       dataSource={movieList}
       genreList={genreList}
     />

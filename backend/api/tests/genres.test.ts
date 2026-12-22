@@ -1,9 +1,9 @@
 import { HttpError } from '@ts-types/api'
-import { HTTP_STATUS } from '@ts/constants'
+import { GENRE_ERROR_MESSAGES, HTTP_STATUS } from '@ts/constants'
+import { genreMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockReset } from 'vitest-mock-extended'
 
-import { genreMocks } from '../../../ts/mocks'
 import prisma from '../../prisma'
 import { createGenre, deleteGenre, getGenreList, updateGenre } from '../genres'
 
@@ -42,7 +42,9 @@ describe('createGenre', () => {
 
     await expect(
       createGenre({ id: genre.id, loggedUserId: genre.userId, name: genre.name })
-    ).rejects.toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'Name already used'))
+    ).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
+    )
     expect(mockedPrisma.genres.create).not.toHaveBeenCalled()
   })
 
@@ -91,14 +93,38 @@ describe('updateGenre', () => {
     expect(result).toEqual(updatedGenre)
   })
 
-  it('rejects with a 500 HttpError and never updates when the genre name is already taken', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  it('allows keeping the genre own name (the name lookup finds the same genre)', async () => {
     const [genre] = genreMocks
     mockedPrisma.genres.findUnique.mockResolvedValue(genre)
+    mockedPrisma.genres.update.mockResolvedValue(genre)
 
     await expect(
       updateGenre({ id: genre.id, loggedUserId: genre.userId, name: genre.name })
-    ).rejects.toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'Name already used'))
+    ).resolves.toEqual(genre)
+    expect(mockedPrisma.genres.update).toHaveBeenCalled()
+  })
+
+  it('returns a 404 when the genre is missing or belongs to another user (Prisma P2025)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const [genre] = genreMocks
+    mockedPrisma.genres.findUnique.mockResolvedValue(null)
+    mockedPrisma.genres.update.mockRejectedValue({ code: 'P2025' })
+
+    await expect(
+      updateGenre({ id: genre.id, loggedUserId: 'someone-else', name: 'Whatever' })
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.NOT_FOUND, GENRE_ERROR_MESSAGES.NOT_FOUND))
+  })
+
+  it('rejects with a 500 HttpError and never updates when another genre uses the name', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const [genre, otherGenre] = genreMocks
+    mockedPrisma.genres.findUnique.mockResolvedValue(otherGenre)
+
+    await expect(
+      updateGenre({ id: genre.id, loggedUserId: genre.userId, name: otherGenre.name })
+    ).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
+    )
     expect(mockedPrisma.genres.update).not.toHaveBeenCalled()
   })
 
@@ -142,22 +168,34 @@ describe('getGenreList', () => {
 })
 
 describe('deleteGenre', () => {
-  it('deletes by id and resolves true, relying on ON DELETE CASCADE to clean up its movie relations', async () => {
+  it('deletes by id scoped to the logged user and resolves true, relying on ON DELETE CASCADE for its movie relations', async () => {
     const [genre] = genreMocks
     mockedPrisma.genres.delete.mockResolvedValue(genre)
 
-    const result = await deleteGenre(genre.id)
+    const result = await deleteGenre({ genreId: genre.id, loggedUserId: genre.userId })
 
-    expect(mockedPrisma.genres.delete).toHaveBeenCalledWith({ where: { id: genre.id } })
+    expect(mockedPrisma.genres.delete).toHaveBeenCalledWith({
+      where: { id: genre.id, userId: genre.userId }
+    })
     expect(result).toBe(true)
   })
 
-  it('wraps a rejection into a 500 HttpError carrying the original message', async () => {
+  it('rejects with a 404 HttpError when the genre is missing or belongs to another user (Prisma P2025)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const [genre] = genreMocks
+    mockedPrisma.genres.delete.mockRejectedValue({ code: 'P2025' })
+
+    await expect(deleteGenre({ genreId: genre.id, loggedUserId: 'someone-else' })).rejects.toEqual(
+      new HttpError(HTTP_STATUS.NOT_FOUND, GENRE_ERROR_MESSAGES.NOT_FOUND)
+    )
+  })
+
+  it('wraps any other rejection into a 500 HttpError carrying the original message', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const [genre] = genreMocks
     mockedPrisma.genres.delete.mockRejectedValue(new Error('foreign key constraint failed'))
 
-    await expect(deleteGenre(genre.id)).rejects.toEqual(
+    await expect(deleteGenre({ genreId: genre.id, loggedUserId: genre.userId })).rejects.toEqual(
       new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'foreign key constraint failed')
     )
   })

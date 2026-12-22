@@ -1,4 +1,4 @@
-import type { ActorsModel, CountriesModel, GendersModel } from '@models'
+import type { CountriesModel, GendersModel } from '@models'
 import type { ActorFormValues, ActorWithCountriesModel } from '@ts/types/entities'
 import type { FormHookProps } from '@ts/types/forms'
 
@@ -39,10 +39,10 @@ import { useCallback, useMemo, useState } from 'react'
 /** API responses carry dates as ISO strings; the list keeps `Date` objects (as the page's
  * server-rendered rows do), so the table and view modal show them in the user's local time
  *
- * @param _actor - An actor parsed from an API response
+ * @param _actor - An actor (with its countries) parsed from an API response
  * @returns The same actor with `bornDate` and `deadDate` as `Date` objects
  */
-const parseActorDates = (_actor: ActorsModel): ActorsModel => ({
+const parseActorDates = (_actor: ActorWithCountriesModel): ActorWithCountriesModel => ({
   ..._actor,
   bornDate: new Date(_actor.bornDate),
   deadDate: _actor.deadDate ? new Date(_actor.deadDate) : null
@@ -56,7 +56,7 @@ interface ReactActorFormProps {
 export const useActorForm = ({
   countryList,
   genderList
-}: ReactActorFormProps): FormHookProps<ActorsModel> => {
+}: ReactActorFormProps): FormHookProps<ActorWithCountriesModel> => {
   const isSystemLoading = useStore($globalLoading)
   const [actorForm] = Form.useForm<ActorFormValues>()
   const [searchValue, setSearchValue] = useState<null | string>(null)
@@ -93,7 +93,7 @@ export const useActorForm = ({
     updateSelectedActorOnContext(null)
   }, [actorForm])
 
-  const handleActorSubmit = async (_actorToSubmit: ActorFormValues) => {
+  const handleActorSubmit = async (_actorToSubmit: ActorFormValues): Promise<boolean> => {
     setGlobalLoadingState(true)
 
     try {
@@ -115,11 +115,11 @@ export const useActorForm = ({
       if (actorSubmitResponse.status !== HTTP_STATUS.OK) {
         const errorMessage = await parseResponseErrorToMessage(actorSubmitResponse)
         publishNotification({ content: errorMessage, type: 'error' })
-        return
+        return false
       }
 
       const submittedActor = parseActorDates(
-        await parseResponseMessageToEntity<ActorsModel>(actorSubmitResponse)
+        await parseResponseMessageToEntity<ActorWithCountriesModel>(actorSubmitResponse)
       )
 
       handleCancel()
@@ -131,8 +131,11 @@ export const useActorForm = ({
         updateActorOnListContext(submittedActor)
         publishNotification({ content: ACTOR_SUCCESS_MESSAGES.UPDATE, type: 'success' })
       }
+
+      return true
     } catch {
       publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+      return false
     } finally {
       setGlobalLoadingState(false)
     }
@@ -161,7 +164,7 @@ export const useActorForm = ({
     invokeActorForm()
   }
 
-  const handleUpdate = async (_actorToUpdate: ActorsModel) => {
+  const handleUpdate = async (_actorToUpdate: ActorWithCountriesModel) => {
     setGlobalLoadingState(true)
 
     try {
@@ -225,7 +228,7 @@ export const useActorForm = ({
     }
   }
 
-  const handleDelete = ({ id, lastName, name }: ActorsModel) => {
+  const handleDelete = ({ id, lastName, name }: ActorWithCountriesModel) => {
     callConfirmModal({
       content: buildDeleteConfirmationMessage('actor', `${name} ${lastName}`),
       onOk: () => handleDeleteAction(id)
@@ -235,7 +238,7 @@ export const useActorForm = ({
   const handleSearch = (searchValue: string) =>
     setSearchValue(searchValue.length ? searchValue : null)
 
-  const handleView = (_actorToView: ActorsModel) => {
+  const handleView = (_actorToView: ActorWithCountriesModel) => {
     callViewModal({ content: _actorToView })
   }
 

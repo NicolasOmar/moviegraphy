@@ -1,3 +1,5 @@
+import type { ActorWithCountriesModel } from '@ts-types/entities'
+
 import { ReactModal } from '@base-components/ReactModal'
 import { ReactModalForm } from '@composed-components/ReactModalForm'
 import { ReactModalView } from '@composed-components/ReactModalView'
@@ -18,7 +20,9 @@ import { ReactActorsPage } from './index'
 const columns = [
   { dataIndex: 'name', title: 'Name' },
   { dataIndex: 'bornDate', title: 'Born date' },
-  { dataIndex: 'deadDate', title: 'Passed date' }
+  { dataIndex: 'deadDate', title: 'Passed date' },
+  { dataIndex: 'countries', title: 'Countries' },
+  { dataIndex: 'genderId', title: 'Gender' }
 ]
 
 const renderActorsPage = (dataSource?: typeof actorMocks) =>
@@ -73,6 +77,28 @@ describe('ReactActorsPage', () => {
       expect(await screen.findByText(actor.name)).toBeInTheDocument()
     }
     expect($contextActorList.get()).toEqual(actorMocks)
+  })
+
+  it('renders the countries column as comma-joined names, empty when none', async () => {
+    renderActorsPage([
+      { ...actorMocks[0], countries: countryMocks },
+      { ...actorMocks[1], countries: [] }
+    ] as ActorWithCountriesModel[])
+
+    expect(
+      await screen.findByText(countryMocks.map(({ name }) => name).join(', '))
+    ).toBeInTheDocument()
+  })
+
+  it('renders the gender column with the gender name, falling back to the raw id when unknown', async () => {
+    renderActorsPage([
+      { ...actorMocks[0], genderId: genderMocks[0].id },
+      { ...actorMocks[1], genderId: 'unknown-gender-id' }
+    ])
+
+    expect(await screen.findByText(genderMocks[0].name)).toBeInTheDocument()
+    expect(screen.getByText('unknown-gender-id')).toBeInTheDocument()
+    expect(screen.queryByText(genderMocks[0].id)).not.toBeInTheDocument()
   })
 
   it('opens the view modal with the actor details when the view button is clicked', async () => {
@@ -148,6 +174,7 @@ describe('ReactActorsPage', () => {
     await waitFor(() =>
       expect($globalNotifications.get()).toEqual({ content: 'Actor created', type: 'success' })
     )
+    await waitFor(() => expect(screen.queryByLabelText('Lastname')).not.toBeInTheDocument())
     expect($globalLoading.get()).toBe(false)
     expect($contextActorList.get().map(({ id }) => id)).toEqual([
       ...actorMocks.map(({ id }) => id),
@@ -195,6 +222,8 @@ describe('ReactActorsPage', () => {
       })
     )
     expect($globalLoading.get()).toBe(false)
+    expect(screen.getByLabelText('Name')).toHaveValue('Laurence')
+    expect(screen.getByLabelText('Lastname')).toHaveValue('Fishburne')
     expect($contextActorList.get()).toEqual(actorMocks)
   })
 

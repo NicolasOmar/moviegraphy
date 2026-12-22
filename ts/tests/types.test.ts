@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { HttpError } from '../types/api'
-import { ActorUpdateSchema } from '../types/entities'
+import {
+  ActorUpdateSchema,
+  GenreDeleteSchema,
+  MovieCreateSchema,
+  MovieDeleteSchema,
+  MovieUpdateSchema
+} from '../types/entities'
 
 describe('HttpError', () => {
   it('carries the given status and message, and identifies itself as an HttpError', () => {
@@ -40,5 +46,78 @@ describe('ActorUpdateSchema', () => {
   it('keeps the create rules: short names and unknown keys are rejected', () => {
     expect(ActorUpdateSchema.safeParse({ ...validActor, name: 'a' }).success).toBe(false)
     expect(ActorUpdateSchema.safeParse({ ...validActor, extra: 'x' }).success).toBe(false)
+  })
+})
+
+describe('MovieCreateSchema / MovieUpdateSchema', () => {
+  const validMovie = {
+    countries: 'country-1,country-2',
+    name: 'The Matrix',
+    releaseYear: '1999'
+  }
+
+  it('accepts a movie with at least one country', () => {
+    expect(MovieCreateSchema.safeParse(validMovie).success).toBe(true)
+    expect(
+      MovieUpdateSchema.safeParse({ ...validMovie, id: '8f3c1a2e-1111-4a1a-9a1a-000000000001' })
+        .success
+    ).toBe(true)
+  })
+
+  it('accepts a null or omitted description', () => {
+    expect(MovieCreateSchema.safeParse({ ...validMovie, description: null }).success).toBe(true)
+    expect(MovieCreateSchema.safeParse(validMovie).success).toBe(true)
+    expect(
+      MovieCreateSchema.safeParse({ ...validMovie, description: 'x'.repeat(301) }).success
+    ).toBe(false)
+  })
+
+  it('rejects an empty countries string with the required-country message', () => {
+    const result = MovieCreateSchema.safeParse({ ...validMovie, countries: '' })
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe('At least one country is required')
+  })
+
+  it('rejects a countries string made only of commas', () => {
+    const result = MovieCreateSchema.safeParse({ ...validMovie, countries: ',' })
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe('At least one country is required')
+  })
+
+  it('rejects a missing countries field', () => {
+    const withoutCountries = { name: validMovie.name, releaseYear: validMovie.releaseYear }
+
+    expect(MovieCreateSchema.safeParse(withoutCountries).success).toBe(false)
+  })
+
+  it('rejects the removed countryMade field as an unknown key', () => {
+    expect(MovieCreateSchema.safeParse({ ...validMovie, countryMade: 'USA' }).success).toBe(false)
+  })
+})
+
+describe('MovieDeleteSchema', () => {
+  it('accepts a uuid id only', () => {
+    expect(
+      MovieDeleteSchema.safeParse({ id: '8f3c1a2e-1111-4a1a-9a1a-000000000001' }).success
+    ).toBe(true)
+    expect(MovieDeleteSchema.safeParse({ id: 'abc' }).success).toBe(false)
+    expect(MovieDeleteSchema.safeParse({}).success).toBe(false)
+    expect(
+      MovieDeleteSchema.safeParse({ extra: 'x', id: '8f3c1a2e-1111-4a1a-9a1a-000000000001' })
+        .success
+    ).toBe(false)
+  })
+})
+
+describe('GenreDeleteSchema', () => {
+  it('accepts a uuid id only', () => {
+    const id = '8f3c1a2e-1111-4a1a-9a1a-000000000001'
+
+    expect(GenreDeleteSchema.safeParse({ id }).success).toBe(true)
+    expect(GenreDeleteSchema.safeParse({ id: 'abc' }).success).toBe(false)
+    expect(GenreDeleteSchema.safeParse({}).success).toBe(false)
+    expect(GenreDeleteSchema.safeParse({ extra: 'x', id }).success).toBe(false)
   })
 })

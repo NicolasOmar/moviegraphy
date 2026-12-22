@@ -42,6 +42,7 @@ model Countries {
   alpha2       String              @unique
   alpha3       String              @unique
   actors       CountriesOnActors[]
+  movies       CountriesOnMovies[]
 }
 
 model Genders {
@@ -51,14 +52,14 @@ model Genders {
 }
 
 model Movies {
-  countryMade String
-  description String?          @db.VarChar(300)
-  id          String           @id @unique
-  name        String           @db.VarChar(150)
+  description String?             @db.VarChar(300)
+  id          String              @id @unique
+  name        String              @db.VarChar(150)
   releaseYear Int
   userId      String
-  user        Users            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        Users               @relation(fields: [userId], references: [id], onDelete: Cascade)
   genres      GenresOnMovies[]
+  countries   CountriesOnMovies[]
 }
 
 model Genres {
@@ -102,4 +103,14 @@ model CountriesOnActors {
   assignedAt DateTime  @default(now())
 
   @@id([actorId, countryId])
+}
+
+model CountriesOnMovies {
+  movie      Movies    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  movieId    String
+  country    Countries @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  countryId  String
+  assignedAt DateTime  @default(now())
+
+  @@id([movieId, countryId])
 }

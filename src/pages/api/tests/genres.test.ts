@@ -152,8 +152,22 @@ describe('DELETE', () => {
 
     const response = await DELETE(buildContext(formData, 'DELETE'))
 
-    expect(mockedDeleteGenre).toHaveBeenCalledWith(genre.id)
+    expect(mockedDeleteGenre).toHaveBeenCalledWith({ genreId: genre.id, loggedUserId })
     expect(response.status).toBe(HTTP_STATUS.OK)
+  })
+
+  it.each([
+    ['is not a uuid', 'abc'],
+    ['is empty', '']
+  ])('returns 400 and never deletes when the id %s', async (_label, id) => {
+    const formData = new FormData()
+    formData.append('id', id)
+
+    const response = await DELETE(buildContext(formData, 'DELETE'))
+
+    expect(mockedDeleteGenre).not.toHaveBeenCalled()
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+    expect(Array.isArray((await response.json()).message)).toBe(true)
   })
 
   it('propagates the status and message carried by an HttpError when deleteGenre rejects', async () => {

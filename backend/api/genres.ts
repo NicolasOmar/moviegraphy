@@ -2,8 +2,8 @@ import type { GenresModel } from '@models'
 import type { GenreApiModel, GenreWithMovieAmount } from '@ts-types/entities'
 
 import { type CreateOrUpdateOne, type DeleteOne, type GetMany, HttpError } from '@ts-types/api'
-import { HTTP_STATUS } from '@ts/constants'
-import { parseApiErrorToHttpError } from '@ts/parsers'
+import { GENRE_ERROR_MESSAGES, HTTP_STATUS, PRISMA_ERROR_CODES } from '@ts/constants'
+import { getPrismaErrorCode, parseApiErrorToHttpError } from '@ts/parsers'
 import { v6 } from 'uuid'
 
 import prismaInstance from '../prisma'
@@ -25,7 +25,7 @@ export const createGenre: CreateOrUpdateOne<GenreApiModel, GenresModel> = async 
     })
 
     if (alreadyUsedName) {
-      throw new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'Name already used')
+      throw new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
     return await prismaInstance.genres.create({
@@ -42,7 +42,8 @@ export const createGenre: CreateOrUpdateOne<GenreApiModel, GenresModel> = async 
 
 /** [UPDATE] function for genres
  *
- * - If the provided name on the genre has been already added, it will return an error
+ * - If the provided name is used by another genre, it will return an error (keeping its own name is allowed)
+ * - A missing or foreign genre returns a 404
  *
  * @param _genreFormData - A `GenreApiModel` object to udpate an already created one
  * @returns The updated Genre as `GenresModel`
@@ -57,8 +58,8 @@ export const updateGenre: CreateOrUpdateOne<GenreApiModel, GenresModel> = async 
       where: { name }
     })
 
-    if (isNameAlreadyUsed) {
-      throw new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'Name already used')
+    if (isNameAlreadyUsed && isNameAlreadyUsed.id !== id) {
+      throw new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
     return await prismaInstance.genres.update({
@@ -66,6 +67,10 @@ export const updateGenre: CreateOrUpdateOne<GenreApiModel, GenresModel> = async 
       where: { id, userId: loggedUserId }
     })
   } catch (_updateGenreError) {
+    if (getPrismaErrorCode(_updateGenreError) === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
+      throw new HttpError(HTTP_STATUS.NOT_FOUND, GENRE_ERROR_MESSAGES.NOT_FOUND)
+    }
+
     throw parseApiErrorToHttpError(_updateGenreError, '[PATCH /api/genres]')
   }
 }
@@ -97,17 +102,25 @@ export const getGenreList: GetMany<string, GenreWithMovieAmount> = async _logged
 
 /** `[DELETE]` function for a single genre
  *
+ * - Only deletes the genre if it belongs to the logged user (otherwise 404)
  * - Its related `GenresOnMovies` records are removed automatically via `ON DELETE CASCADE`
  *
- * @param _genreId - A string related to an existing movie in the database
+ * @param _deleteGenreData - An object with the logged user's id and the genre's id
  * @returns A boolean `true`
  */
-export const deleteGenre: DeleteOne = async _genreId => {
+export const deleteGenre: DeleteOne<{ genreId: string; loggedUserId: string }> = async ({
+  genreId,
+  loggedUserId
+}) => {
   try {
-    await prismaInstance.genres.delete({ where: { id: _genreId } })
+    await prismaInstance.genres.delete({ where: { id: genreId, userId: loggedUserId } })
 
     return true
   } catch (_deleteGenreError) {
+    if (getPrismaErrorCode(_deleteGenreError) === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
+      throw new HttpError(HTTP_STATUS.NOT_FOUND, GENRE_ERROR_MESSAGES.NOT_FOUND)
+    }
+
     throw parseApiErrorToHttpError(_deleteGenreError, '[DELETE /api/genres]')
   }
 }

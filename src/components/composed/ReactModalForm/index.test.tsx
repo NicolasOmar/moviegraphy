@@ -1,8 +1,9 @@
 import type { FormConfig } from '@ts-types/forms'
 import type { FC } from 'react'
 
+import { $globalLoading } from '@store/loading'
 import { $globalFormModal, callFormModal } from '@store/modals'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Form } from 'antd'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -27,7 +28,7 @@ interface WrapperProps {
   okText?: string
   onCancel?: () => void
   onOk?: () => void
-  onSubmit?: (values: TestFormValues) => void
+  onSubmit?: (values: TestFormValues) => Promise<boolean>
   onSubmitFailed?: () => void
 }
 
@@ -36,7 +37,7 @@ const Wrapper: FC<WrapperProps> = ({
   okText,
   onCancel,
   onOk,
-  onSubmit = vi.fn(),
+  onSubmit = vi.fn().mockResolvedValue(true),
   onSubmitFailed
 }) => {
   const [formInstance] = Form.useForm<TestFormValues>()
@@ -55,6 +56,7 @@ const Wrapper: FC<WrapperProps> = ({
 
 beforeEach(() => {
   $globalFormModal.set(null)
+  $globalLoading.set(false)
 })
 
 describe('ReactModalForm', () => {
@@ -83,7 +85,7 @@ describe('ReactModalForm', () => {
   it('submits the typed values, calls onOk and clears the modal when Confirm is clicked with valid input', async () => {
     const user = userEvent.setup()
     const onOk = vi.fn()
-    const onSubmit = vi.fn()
+    const onSubmit = vi.fn().mockResolvedValue(true)
     render(<Wrapper onOk={onOk} onSubmit={onSubmit} />)
 
     await user.type(screen.getByLabelText('Name'), 'Sci-Fi')
@@ -96,7 +98,7 @@ describe('ReactModalForm', () => {
 
   it('clears the modal on Confirm without throwing when no onOk callback was provided', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn()
+    const onSubmit = vi.fn().mockResolvedValue(true)
     render(<Wrapper onSubmit={onSubmit} />)
 
     await user.type(screen.getByLabelText('Name'), 'Sci-Fi')
@@ -106,9 +108,50 @@ describe('ReactModalForm', () => {
     await waitFor(() => expect($globalFormModal.get()).toBeNull())
   })
 
+  it('keeps the modal open with the typed values when onSubmit resolves false', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn().mockResolvedValue(false)
+    render(<Wrapper onSubmit={onSubmit} />)
+
+    await user.type(screen.getByLabelText('Name'), 'Sci-Fi')
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: 'Sci-Fi' }))
+    expect($globalFormModal.get()).not.toBeNull()
+    expect(screen.getByLabelText('Name')).toHaveValue('Sci-Fi')
+  })
+
+  it('disables the buttons and fields while the system is loading', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true)
+    $globalLoading.set(true)
+    render(<Wrapper onSubmit={onSubmit} />)
+
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(screen.getByLabelText('Name')).toBeDisabled()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('ignores a form submit event fired while the system is loading', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true)
+    const onOk = vi.fn()
+    const user = userEvent.setup()
+    render(<Wrapper onOk={onOk} onSubmit={onSubmit} />)
+    await user.type(screen.getByLabelText('Name'), 'Sci-Fi')
+    act(() => $globalLoading.set(true))
+
+    fireEvent.submit(screen.getByLabelText('Name').closest('form') as HTMLFormElement)
+    // Valid input, so only the loading guard can stop the submit; let it settle
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(onOk).not.toHaveBeenCalled()
+    expect($globalFormModal.get()).not.toBeNull()
+  })
+
   it('keeps the modal open and never calls onSubmit when a required field is left empty', async () => {
     const user = userEvent.setup()
-    const onSubmit = vi.fn()
+    const onSubmit = vi.fn().mockResolvedValue(true)
     render(<Wrapper onSubmit={onSubmit} />)
 
     await user.click(screen.getByRole('button', { name: 'Confirm' }))

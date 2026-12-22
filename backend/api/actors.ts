@@ -1,4 +1,3 @@
-import type { ActorsModel } from '@models'
 import type { ActorApiModel, ActorWithCountriesModel } from '@ts-types/entities'
 
 import {
@@ -8,25 +7,43 @@ import {
   type GetOne,
   HttpError
 } from '@ts-types/api'
-import { ACTOR_ERROR_MESSAGES, HTTP_STATUS } from '@ts/constants'
-import { parseApiErrorToHttpError, parseIdStringToArray } from '@ts/parsers'
+import { ACTOR_ERROR_MESSAGES, HTTP_STATUS, PRISMA_ERROR_CODES } from '@ts/constants'
+import { getPrismaErrorCode, parseApiErrorToHttpError, parseIdStringToArray } from '@ts/parsers'
 
 import prismaInstance from '../prisma'
 
-const PRISMA_RECORD_NOT_FOUND = 'P2025'
+const ACTOR_INCLUDE_COUNTRIES = { countries: { include: { country: true } } } as const
 
-/** Prisma's "record not found" means a missing actor or another user's actor */
-const isActorNotFoundError = (_error: unknown): boolean =>
-  (_error as null | { code?: string })?.code === PRISMA_RECORD_NOT_FOUND
+/** Maps Prisma errors to the HTTP errors an actor write should return
+ *
+ * - `P2025` (missing or foreign actor) becomes a 404
+ * - `P2003` (unknown country id) becomes a 400
+ */
+const parseActorWriteError = (_error: unknown, _apiPath: string): HttpError => {
+  const errorCode = getPrismaErrorCode(_error)
+
+  if (errorCode === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
+    return new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
+  }
+
+  if (errorCode === PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION) {
+    return new HttpError(HTTP_STATUS.BAD_REQUEST, ACTOR_ERROR_MESSAGES.INVALID_RELATIONS)
+  }
+
+  return parseApiErrorToHttpError(_error, _apiPath)
+}
 
 /** `[CREATE]` function for actors
  *
  * - If the provided name/lastName combination has already been added, it will return an error
  *
  * @param _actorFormData - A `ActorApiModel` object to be created in the database
- * @returns The new `ActorsModel`
+ * @returns The new `ActorWithCountriesModel` (with `countries` flattened)
  */
-export const createActor: CreateOrUpdateOne<ActorApiModel, ActorsModel> = async _actorFormData => {
+export const createActor: CreateOrUpdateOne<
+  ActorApiModel,
+  ActorWithCountriesModel
+> = async _actorFormData => {
   try {
     const { countries, loggedUserId, ...actorToCreate } = _actorFormData
     const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
@@ -41,29 +58,39 @@ export const createActor: CreateOrUpdateOne<ActorApiModel, ActorsModel> = async 
       throw new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
-    return await prismaInstance.actors.create({
+    const createdActor = await prismaInstance.actors.create({
       data: {
         ...actorToCreate,
         countries: { create: parsedCountries },
         userId: loggedUserId
-      }
+      },
+      include: ACTOR_INCLUDE_COUNTRIES
     })
+
+    return {
+      ...createdActor,
+      countries: createdActor.countries.map(({ country }) => country)
+    }
   } catch (_createActorError) {
-    throw parseApiErrorToHttpError(_createActorError, '[POST /api/actors]')
+    throw parseActorWriteError(_createActorError, '[POST /api/actors]')
   }
 }
 
 /** `[GET]` function for registered actors
  *
- * @returns A list of `ActorsModel`
+ * @returns A list of `ActorWithCountriesModel` (with `countries` flattened)
  */
-export const getActorsList: GetMany<string, ActorsModel> = async _loggedUserId => {
+export const getActorsList: GetMany<string, ActorWithCountriesModel> = async _loggedUserId => {
   try {
     const actorsList = await prismaInstance.actors.findMany({
+      include: ACTOR_INCLUDE_COUNTRIES,
       where: { userId: _loggedUserId }
     })
 
-    return actorsList
+    return actorsList.map(_actor => ({
+      ..._actor,
+      countries: _actor.countries.map(({ country }) => country)
+    }))
   } catch (_getActorsListError) {
     throw parseApiErrorToHttpError(_getActorsListError, '[GET /api/actors]')
   }
@@ -105,9 +132,12 @@ export const getActorWithCountries: GetOne<
  * - Its related countries are replaced by the provided ones in a single transaction
  *
  * @param _actorFormData - A `ActorApiModel` object to update an already created one
- * @returns The updated `ActorsModel`
+ * @returns The updated `ActorWithCountriesModel` (with `countries` flattened)
  */
-export const updateActor: CreateOrUpdateOne<ActorApiModel, ActorsModel> = async _actorFormData => {
+export const updateActor: CreateOrUpdateOne<
+  ActorApiModel,
+  ActorWithCountriesModel
+> = async _actorFormData => {
   try {
     const { countries, id: actorId, loggedUserId, ...dataToUpdate } = _actorFormData
     const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
@@ -131,17 +161,17 @@ export const updateActor: CreateOrUpdateOne<ActorApiModel, ActorsModel> = async 
           ...dataToUpdate,
           countries: { create: parsedCountries }
         },
+        include: ACTOR_INCLUDE_COUNTRIES,
         where: { id: actorId, userId: loggedUserId }
       })
     ])
 
-    return updatedActor
-  } catch (_updateActorError) {
-    if (isActorNotFoundError(_updateActorError)) {
-      throw new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
+    return {
+      ...updatedActor,
+      countries: updatedActor.countries.map(({ country }) => country)
     }
-
-    throw parseApiErrorToHttpError(_updateActorError, '[PATCH /api/actors]')
+  } catch (_updateActorError) {
+    throw parseActorWriteError(_updateActorError, '[PATCH /api/actors]')
   }
 }
 
@@ -162,7 +192,7 @@ export const deleteActor: DeleteOne<{ actorId: string; loggedUserId: string }> =
 
     return true
   } catch (_deleteActorError) {
-    if (isActorNotFoundError(_deleteActorError)) {
+    if (getPrismaErrorCode(_deleteActorError) === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
       throw new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
     }
 
