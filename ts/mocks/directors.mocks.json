@@ -1,0 +1,20 @@
+[
+  {
+    "bornDate": "1965-06-21T00:00:00.000Z",
+    "deadDate": null,
+    "genderId": "6c3c1a2e-5555-4a1a-9a1a-000000000001",
+    "id": "8c3c1a2e-7777-4a1a-9a1a-000000000001",
+    "lastName": "Wachowski",
+    "name": "Lana",
+    "userId": "9d3c1a2e-2222-4a1a-9a1a-000000000001"
+  },
+  {
+    "bornDate": "1970-07-30T00:00:00.000Z",
+    "deadDate": null,
+    "genderId": "6c3c1a2e-5555-4a1a-9a1a-000000000001",
+    "id": "8c3c1a2e-7777-4a1a-9a1a-000000000002",
+    "lastName": "Nolan",
+    "name": "Christopher",
+    "userId": "9d3c1a2e-2222-4a1a-9a1a-000000000002"
+  }
+]

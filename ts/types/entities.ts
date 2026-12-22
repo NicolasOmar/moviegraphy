@@ -1,4 +1,11 @@
-import type { ActorsModel, CountriesModel, GenresModel, MoviesModel, UsersModel } from '@models'
+import type {
+  ActorsModel,
+  CountriesModel,
+  DirectorsModel,
+  GenresModel,
+  MoviesModel,
+  UsersModel
+} from '@models'
 import type { Dayjs } from 'dayjs'
 
 import * as z from 'zod'
@@ -169,4 +176,41 @@ export const ActorUpdateSchema = z.strictObject({
 /** Used at `/pages/api` for data validation */
 export const ActorDeleteSchema = z.strictObject({
   id: z.uuid()
+})
+
+// ---------- DIRECTORS / INTERFACES ----------
+/** Used at `/backend/api` for [CREATE] API method */
+export type DirectorApiModel = CustomAstroLocals & DirectorFormModel
+
+/** Used at `/components` and `/pages/api` for data handling */
+export type DirectorFormModel = Omit<DirectorsModel, 'userId'> & {
+  countries: string | string[]
+}
+
+/** Used at `/components` as the director form's field values (antd DatePicker works with `Dayjs`) */
+export type DirectorFormValues = Omit<
+  DirectorFormModel,
+  'bornDate' | 'countries' | 'deadDate' | 'id'
+> & {
+  bornDate: Dayjs
+  countries: string[]
+  deadDate?: Dayjs | null
+}
+
+/** Used at `/pages/api/directors` calls to return the director model
+ * with its related `CountriesModel`
+ */
+export type DirectorWithCountriesModel = DirectorsModel & {
+  countries?: CountriesModel[]
+}
+
+// ---------- DIRECTORS / SCHEMAS ----------
+/** Used at `/pages/api` for data validation */
+export const DirectorCreateSchema = z.strictObject({
+  bornDate: z.string(),
+  countries: z.string(),
+  deadDate: z.string().nullable(),
+  genderId: z.string(),
+  lastName: z.string().min(2).max(100),
+  name: z.string().min(2).max(100)
 })

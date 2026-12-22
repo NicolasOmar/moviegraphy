@@ -1,0 +1,63 @@
+---
+import type { CustomAstroLocals } from '@ts/types/entities'
+
+import { getCountryList } from '@api/countries'
+import { getDirectorsList } from '@api/directors'
+import { getGenderList } from '@api/genders'
+import { ReactDirectorsPage } from '@feature-components/directors/ReactDirectorsPage'
+import NavigationLayout from '@layouts/NavigationLayout.astro'
+import OneColumnLayout from '@layouts/OneColumnLayout.astro'
+
+const directorsListColumns = [
+  {
+    dataIndex: 'name',
+    name: 'name',
+    title: 'Name'
+  },
+  {
+    dataIndex: 'lastName',
+    name: 'lastName',
+    title: 'Lastname'
+  },
+  {
+    dataIndex: 'bornDate',
+    name: 'bornDate',
+    title: 'Born date'
+  },
+  {
+    dataIndex: 'deadDate',
+    name: 'deadDate',
+    title: 'Passed date'
+  },
+  {
+    dataIndex: 'genderId',
+    name: 'genderId',
+    title: 'Gender'
+  },
+  {
+    dataIndex: 'countries',
+    name: 'countries',
+    title: 'Countries'
+  }
+]
+
+const loggedUserId = (Astro.locals as CustomAstroLocals).loggedUserId
+// Independent reads: run them in parallel instead of one round trip after another
+const [countryList, genderList, directorsList] = await Promise.all([
+  getCountryList(null).catch(() => []),
+  getGenderList(null).catch(() => []),
+  getDirectorsList(loggedUserId).catch(() => [])
+])
+---
+
+<NavigationLayout>
+  <OneColumnLayout>
+    <ReactDirectorsPage
+      client:visible
+      columns={directorsListColumns}
+      countryList={countryList}
+      dataSource={directorsList}
+      genderList={genderList}
+    />
+  </OneColumnLayout>
+</NavigationLayout>

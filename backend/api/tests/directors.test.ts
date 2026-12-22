@@ -1,0 +1,143 @@
+import { HttpError } from '@ts-types/api'
+import { DIRECTOR_ERROR_MESSAGES, HTTP_STATUS } from '@ts/constants'
+import { countryMocks, directorMocks } from '@ts/mocks'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockReset } from 'vitest-mock-extended'
+
+import prisma from '../../prisma'
+import { createDirector, getDirectorsList } from '../directors'
+
+vi.mock('../../prisma', () => import('../mocks/prisma'))
+
+const mockedPrisma = vi.mocked(prisma, { deep: true })
+
+beforeEach(() => {
+  mockReset(mockedPrisma)
+})
+
+describe('createDirector', () => {
+  const [director] = directorMocks
+  const input = {
+    bornDate: director.bornDate,
+    countries: 'country-1,country-2',
+    deadDate: director.deadDate,
+    genderId: director.genderId,
+    id: director.id,
+    lastName: director.lastName,
+    loggedUserId: director.userId,
+    name: director.name
+  }
+  const uniqueWhere = {
+    where: {
+      name_lastName_userId: {
+        lastName: director.lastName,
+        name: director.name,
+        userId: director.userId
+      }
+    }
+  }
+  const nameUsedError = new HttpError(
+    HTTP_STATUS.INTERNAL_SERVER_ERROR,
+    DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED
+  )
+
+  it('creates a director for the logged user and returns its countries flattened', async () => {
+    const [country] = countryMocks
+    mockedPrisma.directors.findUnique.mockResolvedValue(null)
+    mockedPrisma.directors.create.mockResolvedValue({
+      ...director,
+      countries: [{ country, countryId: country.id, directorId: director.id }]
+    } as never)
+
+    const result = await createDirector(input)
+
+    expect(mockedPrisma.directors.findUnique).toHaveBeenCalledWith(uniqueWhere)
+    expect(mockedPrisma.directors.create).toHaveBeenCalledWith({
+      data: {
+        bornDate: director.bornDate,
+        countries: { create: [{ countryId: 'country-1' }, { countryId: 'country-2' }] },
+        deadDate: director.deadDate,
+        genderId: director.genderId,
+        id: director.id,
+        lastName: director.lastName,
+        name: director.name,
+        userId: director.userId
+      },
+      include: { countries: { include: { country: true } } }
+    })
+    expect(result).toEqual({ ...director, countries: [country] })
+  })
+
+  it('creates a director with no related countries when countries is empty', async () => {
+    mockedPrisma.directors.findUnique.mockResolvedValue(null)
+    mockedPrisma.directors.create.mockResolvedValue({ ...director, countries: [] } as never)
+
+    await createDirector({ ...input, countries: '' })
+
+    expect(mockedPrisma.directors.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ countries: { create: [] } }) })
+    )
+  })
+
+  it('rejects and never creates when the logged user already has that name/lastName', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.directors.findUnique.mockResolvedValue(director)
+
+    await expect(createDirector(input)).rejects.toEqual(nameUsedError)
+    expect(mockedPrisma.directors.create).not.toHaveBeenCalled()
+  })
+
+  it('returns the duplicated name error on a unique violation (Prisma P2002)', async () => {
+    mockedPrisma.directors.findUnique.mockResolvedValue(null)
+    mockedPrisma.directors.create.mockRejectedValue({ code: 'P2002' })
+
+    await expect(createDirector(input)).rejects.toEqual(nameUsedError)
+  })
+
+  it('returns a 400 when a country or gender id does not exist (Prisma P2003)', async () => {
+    mockedPrisma.directors.findUnique.mockResolvedValue(null)
+    mockedPrisma.directors.create.mockRejectedValue({ code: 'P2003' })
+
+    await expect(createDirector(input)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.BAD_REQUEST, DIRECTOR_ERROR_MESSAGES.INVALID_RELATIONS)
+    )
+  })
+
+  it('wraps any other rejection into a 500 HttpError carrying the original message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.directors.findUnique.mockRejectedValue(new Error('db down'))
+
+    await expect(createDirector(input)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'db down')
+    )
+  })
+})
+
+describe('getDirectorsList', () => {
+  it('returns only the directors owned by the logged user, with countries flattened', async () => {
+    const [country] = countryMocks
+    mockedPrisma.directors.findMany.mockResolvedValue(
+      directorMocks.map(director => ({
+        ...director,
+        countries: [{ country, countryId: country.id, directorId: director.id }]
+      })) as never
+    )
+
+    const result = await getDirectorsList(directorMocks[0].userId)
+
+    expect(mockedPrisma.directors.findMany).toHaveBeenCalledWith({
+      include: { countries: { include: { country: true } } },
+      where: { userId: directorMocks[0].userId }
+    })
+    expect(result).toEqual(directorMocks.map(director => ({ ...director, countries: [country] })))
+  })
+
+  it('wraps a rejection into a 500 HttpError carrying the original message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.directors.findMany.mockRejectedValue(new Error('connection lost'))
+
+    await expect(getDirectorsList(directorMocks[0].userId)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'connection lost')
+    )
+  })
+})
