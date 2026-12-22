@@ -1,3 +1,16 @@
+# [1.16.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.15.0...v1.16.0) (2026-12-22)
+
+### Bug Fixes
+
+* improving genre display in movie table, also improving security on genre deletion ([893c498](https://github.com/NicolasOmar/moviegraphy/commit/893c498a7d7975d5ffbe228e46d65880b0c11024))
+* several fixes regarding actors, genres and movies features ([c1a73c7](https://github.com/NicolasOmar/moviegraphy/commit/c1a73c73ccf598172d11339b4689557eb5d6abfd))
+* updating astro and patch dependencies ([d8036a6](https://github.com/NicolasOmar/moviegraphy/commit/d8036a6b4dd9135d57cdc46fa6ffe989e5ba9e6d))
+* updating minor dependencies ([444f5e8](https://github.com/NicolasOmar/moviegraphy/commit/444f5e8e3c2a5cbeee4c4a3a7bb3d192c169922a))
+
+### Features
+
+* first iteration of movie with countries feature ([38850b7](https://github.com/NicolasOmar/moviegraphy/commit/38850b7fcbc527e983d0e2224b548c5cafbf30bc))
+
 # [1.15.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.14.0...v1.15.0) (2026-12-18)
 
 ### Bug Fixes
