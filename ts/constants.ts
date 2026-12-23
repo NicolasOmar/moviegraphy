@@ -111,6 +111,9 @@ export enum ACTOR_SUCCESS_MESSAGES {
   UPDATE = 'Actor updated'
 }
 
+/** Prisma `include` used to fetch a record with its related countries */
+export const INCLUDE_COUNTRIES = { countries: { include: { country: true } } } as const
+
 export enum COMMON_ERROR_MESSAGES {
   FORM_ERRORS = 'Check the form messages',
   UNEXPECTED = 'Something went wrong, please try again'

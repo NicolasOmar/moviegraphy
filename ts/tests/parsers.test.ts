@@ -1,17 +1,24 @@
 import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
+import dayjs from 'dayjs'
 import { describe, expect, it, vi } from 'vitest'
 
 import { countryMocks, genreMocks, movieMocks } from '../mocks'
 import {
   getPrismaErrorCode,
   parseApiErrorToHttpError,
+  parseCountriesToRelations,
   parseFormDataToModel,
   parseHttpErrorToResponse,
   parseIdStringToArray,
   parseMessageToResponse,
   parseModelToFormData,
   parseNamesToText,
+  parsePersonColumns,
+  parsePickedDates,
+  parseRecordCountries,
+  parseRecordDates,
+  parseRecordsToOptions,
   parseRequestToModel,
   parseResponseErrorToMessage,
   parseValueToIsoDate
@@ -223,5 +230,107 @@ describe('parseValueToIsoDate', () => {
     const result = parseValueToIsoDate(timestamp)
 
     expect(result.toISOString()).toBe(new Date(timestamp).toISOString())
+  })
+})
+
+describe('parseCountriesToRelations', () => {
+  it('builds one record per unique, non-empty country id', () => {
+    expect(parseCountriesToRelations('country-1,,country-2,country-1')).toEqual([
+      { countryId: 'country-1' },
+      { countryId: 'country-2' }
+    ])
+  })
+
+  it('returns an empty list when no country was selected', () => {
+    expect(parseCountriesToRelations('')).toEqual([])
+  })
+})
+
+describe('parseRecordCountries', () => {
+  it('replaces the join records with their countries and keeps the other fields', () => {
+    const [country] = countryMocks
+
+    expect(parseRecordCountries({ countries: [{ country }], id: 'record-1' })).toEqual({
+      countries: [country],
+      id: 'record-1'
+    })
+  })
+})
+
+describe('parseRecordsToOptions', () => {
+  it('maps each record into a label/value option', () => {
+    expect(parseRecordsToOptions([{ id: 'id-1', name: 'First' }])).toEqual([
+      { label: 'First', value: 'id-1' }
+    ])
+  })
+
+  it('returns no options for an empty list', () => {
+    expect(parseRecordsToOptions([])).toEqual([])
+  })
+})
+
+describe('parsePickedDates', () => {
+  it('returns the local midnight of each picked day as an ISO string', () => {
+    expect(parsePickedDates(dayjs('1961-07-30T15:30'), dayjs('2020-01-15T23:00'))).toEqual({
+      bornDate: new Date(1961, 6, 30).toISOString(),
+      deadDate: new Date(2020, 0, 15).toISOString()
+    })
+  })
+
+  it.each([undefined, null])('returns a null passed date when it is %s', _deadDate => {
+    expect(parsePickedDates(dayjs('1961-07-30'), _deadDate).deadDate).toBeNull()
+  })
+})
+
+describe('parseRecordDates', () => {
+  it('turns both dates into Date objects, keeping the rest of the record', () => {
+    const record = {
+      bornDate: '1961-07-30T03:00:00.000Z',
+      deadDate: '2020-01-15T03:00:00.000Z',
+      name: 'Laurence'
+    }
+
+    expect(parseRecordDates(record)).toEqual({
+      bornDate: new Date(record.bornDate),
+      deadDate: new Date(record.deadDate),
+      name: record.name
+    })
+  })
+
+  it('returns a null passed date when the record has none', () => {
+    expect(
+      parseRecordDates({ bornDate: '1961-07-30T03:00:00.000Z', deadDate: null }).deadDate
+    ).toBeNull()
+  })
+})
+
+describe('parsePersonColumns', () => {
+  const genderList = [{ id: 'gender-id', name: 'Female' }]
+  const renderCell = (_dataIndex: string, _value: unknown) => {
+    const [column] = parsePersonColumns([{ dataIndex: _dataIndex }], genderList)
+
+    return 'render' in column ? (column.render as (_cell: unknown) => string)(_value) : undefined
+  }
+
+  it.each(['bornDate', 'deadDate'])('renders %s as a local date, empty when missing', _column => {
+    const date = '1961-07-30T03:00:00.000Z'
+
+    expect(renderCell(_column, date)).toBe(new Date(date).toLocaleDateString())
+    expect(renderCell(_column, null)).toBe('')
+  })
+
+  it('renders countries as comma-joined names', () => {
+    expect(renderCell('countries', [{ name: 'Chile' }, { name: 'Peru' }])).toBe('Chile, Peru')
+  })
+
+  it('renders the gender name, falling back to the raw id when unknown', () => {
+    expect(renderCell('genderId', 'gender-id')).toBe('Female')
+    expect(renderCell('genderId', 'unknown-id')).toBe('unknown-id')
+  })
+
+  it('returns any other column as received', () => {
+    const column = { dataIndex: 'name' }
+
+    expect(parsePersonColumns([column], genderList)[0]).toBe(column)
   })
 })

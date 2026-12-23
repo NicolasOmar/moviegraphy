@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 
-import { createDirector, getDirectorsList } from '@api/directors'
+import { createDirector } from '@api/directors'
 import {
   type CustomAstroLocals,
   DirectorCreateSchema,
@@ -14,16 +14,6 @@ import {
   parseValueToIsoDate
 } from '@ts/parsers'
 import { v6 } from 'uuid'
-
-export const GET: APIRoute = async ({ locals }) => {
-  try {
-    const directorsList = await getDirectorsList((locals as CustomAstroLocals).loggedUserId)
-
-    return parseMessageToResponse(directorsList, HTTP_STATUS.OK)
-  } catch (_getDirectorsListError) {
-    return parseHttpErrorToResponse(_getDirectorsListError)
-  }
-}
 
 export const POST: APIRoute = async ({ locals, request }) => {
   const newDirectorModel = await parseRequestToModel<DirectorFormModel>(request)

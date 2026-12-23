@@ -9,7 +9,12 @@ import {
   HttpError
 } from '@ts-types/api'
 import { HTTP_STATUS, MOVIE_ERROR_MESSAGES, PRISMA_ERROR_CODES } from '@ts/constants'
-import { getPrismaErrorCode, parseApiErrorToHttpError, parseIdStringToArray } from '@ts/parsers'
+import {
+  getPrismaErrorCode,
+  parseApiErrorToHttpError,
+  parseCountriesToRelations,
+  parseIdStringToArray
+} from '@ts/parsers'
 
 import prismaInstance from '../prisma'
 
@@ -131,9 +136,7 @@ export const createMovie: CreateOrUpdateOne<
   MovieWithRelationsModel
 > = async _newMovie => {
   const { countries, genres, loggedUserId, ...movieData } = _newMovie
-  const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
-    countryId: _countryId
-  }))
+  const parsedCountries = parseCountriesToRelations(countries)
   const genreIds = parseIdStringToArray(genres)
   const parsedGenres = genreIds.map(_genreId => ({ genreId: _genreId }))
 
@@ -168,9 +171,7 @@ export const updateMovie: CreateOrUpdateOne<
   MovieWithRelationsModel
 > = async _modifiedMovie => {
   const { countries, genres, id: movieId, loggedUserId, ...dataToUpdate } = _modifiedMovie
-  const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
-    countryId: _countryId
-  }))
+  const parsedCountries = parseCountriesToRelations(countries)
   const genreIds = parseIdStringToArray(genres)
   const parsedGenres = genreIds.map(_genreId => ({ genreId: _genreId }))
 

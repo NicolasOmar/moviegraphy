@@ -95,7 +95,7 @@ model Actors {
   user      Users               @relation(fields: [userId], references: [id], onDelete: Cascade)
   countries CountriesOnActors[]
 
-  @@unique([name, lastName])
+  @@unique([name, lastName, userId])
 }
 
 model CountriesOnActors {

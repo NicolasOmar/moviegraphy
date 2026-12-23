@@ -21,23 +21,14 @@ import {
 import { fetchWithAuth, publishFormError } from '@ts/helpers'
 import {
   parseModelToFormData,
+  parsePickedDates,
+  parseRecordDates,
+  parseRecordsToOptions,
   parseResponseErrorToMessage,
   parseResponseMessageToEntity
 } from '@ts/parsers'
 import { Form } from 'antd'
 import { useCallback, useMemo, useState } from 'react'
-
-/** API responses carry dates as ISO strings; the list keeps `Date` objects (as the page's
- * server-rendered rows do), so the table shows them in the user's local time
- *
- * @param _director - A director (with its countries) parsed from an API response
- * @returns The same director with `bornDate` and `deadDate` as `Date` objects
- */
-const parseDirectorDates = (_director: DirectorWithCountriesModel): DirectorWithCountriesModel => ({
-  ..._director,
-  bornDate: new Date(_director.bornDate),
-  deadDate: _director.deadDate ? new Date(_director.deadDate) : null
-})
 
 type DirectorFormHook = Pick<
   FormHookProps<DirectorWithCountriesModel>,
@@ -65,7 +56,7 @@ export const useDirectorForm = ({
             ..._inputConfig,
             config: {
               ..._inputConfig.config,
-              options: countryList.map(_country => ({ label: _country.name, value: _country.id }))
+              options: parseRecordsToOptions(countryList)
             }
           }
         case 'genderId':
@@ -73,7 +64,7 @@ export const useDirectorForm = ({
             ..._inputConfig,
             config: {
               ..._inputConfig.config,
-              options: genderList.map(_gender => ({ label: _gender.name, value: _gender.id }))
+              options: parseRecordsToOptions(genderList)
             }
           }
         default:
@@ -94,9 +85,7 @@ export const useDirectorForm = ({
     try {
       const directorFormData = parseModelToFormData({
         ..._directorToSubmit,
-        // Dates are stored in UTC: the picked local day is sent as its local midnight instant
-        bornDate: _directorToSubmit.bornDate.startOf('day').toISOString(),
-        deadDate: _directorToSubmit.deadDate?.startOf('day').toISOString() ?? null
+        ...parsePickedDates(_directorToSubmit.bornDate, _directorToSubmit.deadDate)
       })
       const directorSubmitResponse = await fetchWithAuth(API_URLS.DIRECTORS, {
         body: directorFormData,
@@ -109,7 +98,7 @@ export const useDirectorForm = ({
         return false
       }
 
-      const createdDirector = parseDirectorDates(
+      const createdDirector = parseRecordDates(
         await parseResponseMessageToEntity<DirectorWithCountriesModel>(directorSubmitResponse)
       )
 

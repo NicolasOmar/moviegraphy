@@ -7,16 +7,25 @@ import {
   type GetOne,
   HttpError
 } from '@ts-types/api'
-import { ACTOR_ERROR_MESSAGES, HTTP_STATUS, PRISMA_ERROR_CODES } from '@ts/constants'
-import { getPrismaErrorCode, parseApiErrorToHttpError, parseIdStringToArray } from '@ts/parsers'
+import {
+  ACTOR_ERROR_MESSAGES,
+  HTTP_STATUS,
+  INCLUDE_COUNTRIES,
+  PRISMA_ERROR_CODES
+} from '@ts/constants'
+import {
+  getPrismaErrorCode,
+  parseApiErrorToHttpError,
+  parseCountriesToRelations,
+  parseRecordCountries
+} from '@ts/parsers'
 
 import prismaInstance from '../prisma'
-
-const ACTOR_INCLUDE_COUNTRIES = { countries: { include: { country: true } } } as const
 
 /** Maps Prisma errors to the HTTP errors an actor write should return
  *
  * - `P2025` (missing or foreign actor) becomes a 404
+ * - `P2002` (name/lastName taken by a concurrent write) gets the duplicated name error
  * - `P2003` (unknown country id) becomes a 400
  */
 const parseActorWriteError = (_error: unknown, _apiPath: string): HttpError => {
@@ -24,6 +33,10 @@ const parseActorWriteError = (_error: unknown, _apiPath: string): HttpError => {
 
   if (errorCode === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
     return new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
+  }
+
+  if (errorCode === PRISMA_ERROR_CODES.UNIQUE_VIOLATION) {
+    return new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
   }
 
   if (errorCode === PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION) {
@@ -35,7 +48,7 @@ const parseActorWriteError = (_error: unknown, _apiPath: string): HttpError => {
 
 /** `[CREATE]` function for actors
  *
- * - If the provided name/lastName combination has already been added, it will return an error
+ * - If the logged user already has an actor with that name/lastName, it will return an error
  *
  * @param _actorFormData - A `ActorApiModel` object to be created in the database
  * @returns The new `ActorWithCountriesModel` (with `countries` flattened)
@@ -46,12 +59,16 @@ export const createActor: CreateOrUpdateOne<
 > = async _actorFormData => {
   try {
     const { countries, loggedUserId, ...actorToCreate } = _actorFormData
-    const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
-      countryId: _countryId
-    }))
+    const parsedCountries = parseCountriesToRelations(countries)
 
     const isActorNameAlreadyUsed = await prismaInstance.actors.findUnique({
-      where: { name_lastName: { lastName: _actorFormData.lastName, name: _actorFormData.name } }
+      where: {
+        name_lastName_userId: {
+          lastName: _actorFormData.lastName,
+          name: _actorFormData.name,
+          userId: loggedUserId
+        }
+      }
     })
 
     if (isActorNameAlreadyUsed) {
@@ -64,13 +81,10 @@ export const createActor: CreateOrUpdateOne<
         countries: { create: parsedCountries },
         userId: loggedUserId
       },
-      include: ACTOR_INCLUDE_COUNTRIES
+      include: INCLUDE_COUNTRIES
     })
 
-    return {
-      ...createdActor,
-      countries: createdActor.countries.map(({ country }) => country)
-    }
+    return parseRecordCountries(createdActor)
   } catch (_createActorError) {
     throw parseActorWriteError(_createActorError, '[POST /api/actors]')
   }
@@ -83,14 +97,11 @@ export const createActor: CreateOrUpdateOne<
 export const getActorsList: GetMany<string, ActorWithCountriesModel> = async _loggedUserId => {
   try {
     const actorsList = await prismaInstance.actors.findMany({
-      include: ACTOR_INCLUDE_COUNTRIES,
+      include: INCLUDE_COUNTRIES,
       where: { userId: _loggedUserId }
     })
 
-    return actorsList.map(_actor => ({
-      ..._actor,
-      countries: _actor.countries.map(({ country }) => country)
-    }))
+    return actorsList.map(parseRecordCountries)
   } catch (_getActorsListError) {
     throw parseApiErrorToHttpError(_getActorsListError, '[GET /api/actors]')
   }
@@ -109,7 +120,7 @@ export const getActorWithCountries: GetOne<
 > = async ({ actorId, loggedUserId }) => {
   try {
     const actorWithCountries = await prismaInstance.actors.findUnique({
-      include: { countries: { include: { country: true } } },
+      include: INCLUDE_COUNTRIES,
       where: { id: actorId, userId: loggedUserId }
     })
 
@@ -117,10 +128,7 @@ export const getActorWithCountries: GetOne<
       throw new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
     }
 
-    return {
-      ...actorWithCountries,
-      countries: actorWithCountries.countries.map(({ country }) => country)
-    }
+    return parseRecordCountries(actorWithCountries)
   } catch (_getActorWithCountriesError) {
     throw parseApiErrorToHttpError(_getActorWithCountriesError, '[GET /api/actors/[id]]')
   }
@@ -128,7 +136,7 @@ export const getActorWithCountries: GetOne<
 
 /** `[UPDATE]` function for actors
  *
- * - If the provided name/lastName combination is used by another actor, it will return an error
+ * - If the provided name/lastName combination is used by another actor of the same user, it will return an error
  * - Its related countries are replaced by the provided ones in a single transaction
  *
  * @param _actorFormData - A `ActorApiModel` object to update an already created one
@@ -140,12 +148,16 @@ export const updateActor: CreateOrUpdateOne<
 > = async _actorFormData => {
   try {
     const { countries, id: actorId, loggedUserId, ...dataToUpdate } = _actorFormData
-    const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
-      countryId: _countryId
-    }))
+    const parsedCountries = parseCountriesToRelations(countries)
 
     const actorWithSameName = await prismaInstance.actors.findUnique({
-      where: { name_lastName: { lastName: dataToUpdate.lastName, name: dataToUpdate.name } }
+      where: {
+        name_lastName_userId: {
+          lastName: dataToUpdate.lastName,
+          name: dataToUpdate.name,
+          userId: loggedUserId
+        }
+      }
     })
 
     if (actorWithSameName && actorWithSameName.id !== actorId) {
@@ -161,15 +173,12 @@ export const updateActor: CreateOrUpdateOne<
           ...dataToUpdate,
           countries: { create: parsedCountries }
         },
-        include: ACTOR_INCLUDE_COUNTRIES,
+        include: INCLUDE_COUNTRIES,
         where: { id: actorId, userId: loggedUserId }
       })
     ])
 
-    return {
-      ...updatedActor,
-      countries: updatedActor.countries.map(({ country }) => country)
-    }
+    return parseRecordCountries(updatedActor)
   } catch (_updateActorError) {
     throw parseActorWriteError(_updateActorError, '[PATCH /api/actors]')
   }

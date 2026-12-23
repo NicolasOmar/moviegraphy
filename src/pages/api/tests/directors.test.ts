@@ -1,21 +1,19 @@
 import type { APIContext } from 'astro'
 
-import { createDirector, getDirectorsList } from '@api/directors'
+import { createDirector } from '@api/directors'
 import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS } from '@ts/constants'
 import { directorMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { GET, POST } from '../directors'
+import { POST } from '../directors'
 
 vi.mock('@api/directors', () => ({
-  createDirector: vi.fn<typeof createDirector>(),
-  getDirectorsList: vi.fn<typeof getDirectorsList>()
+  createDirector: vi.fn<typeof createDirector>()
 }))
 vi.mock('uuid', () => ({ v6: () => 'fixed-test-id' }))
 
 const mockedCreateDirector = vi.mocked(createDirector)
-const mockedGetDirectorsList = vi.mocked(getDirectorsList)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -43,29 +41,6 @@ const buildContext = (overrides: Record<string, string> = {}): APIContext => {
     request: new Request('http://localhost/api/directors', { body: formData, method: 'POST' })
   } as unknown as APIContext
 }
-
-describe('GET', () => {
-  it("returns 200 with the logged user's directors", async () => {
-    mockedGetDirectorsList.mockResolvedValue(directorMocks)
-
-    const response = await GET({ locals: { loggedUserId } } as unknown as APIContext)
-
-    expect(mockedGetDirectorsList).toHaveBeenCalledWith(loggedUserId)
-    expect(response.status).toBe(HTTP_STATUS.OK)
-    expect(await response.json()).toEqual({ message: JSON.parse(JSON.stringify(directorMocks)) })
-  })
-
-  it('propagates the status and message carried by an HttpError', async () => {
-    mockedGetDirectorsList.mockRejectedValue(
-      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'list failed')
-    )
-
-    const response = await GET({ locals: { loggedUserId } } as unknown as APIContext)
-
-    expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR)
-    expect(await response.json()).toEqual({ message: 'list failed' })
-  })
-})
 
 describe('POST', () => {
   it('generates an id, converts the dates and creates the director for the logged user', async () => {

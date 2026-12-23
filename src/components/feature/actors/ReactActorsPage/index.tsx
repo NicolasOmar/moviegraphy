@@ -9,34 +9,9 @@ import { useActorForm } from '@hooks/useActorForm'
 import { useStore } from '@nanostores/react'
 import { $contextActorList, setActorListOnContext } from '@store/actors'
 import { ACTOR_LABELS, COMMON_LABELS } from '@ts/constants'
-import { parseNamesToText } from '@ts/parsers'
+import { parsePersonColumns } from '@ts/parsers'
 import { Button } from 'antd'
 import { type FC, useEffect, useMemo } from 'react'
-
-const DATE_COLUMNS = new Set(['bornDate', 'deadDate'])
-
-/** Dates are stored in UTC and shown in the user's local time */
-const parseDateColumn = <Column extends { dataIndex?: unknown }>(_column: Column) =>
-  DATE_COLUMNS.has(String(_column.dataIndex))
-    ? {
-        ..._column,
-        render: (_date: Date | null | string) => (_date ? new Date(_date).toLocaleDateString() : '')
-      }
-    : _column
-
-const parseCountriesColumn = <Column extends { dataIndex?: unknown }>(_column: Column) =>
-  _column.dataIndex === 'countries' ? { ..._column, render: parseNamesToText } : _column
-
-const parseGenderColumn =
-  (_genderList: GendersModel[]) =>
-  <Column extends { dataIndex?: unknown }>(_column: Column) =>
-    _column.dataIndex === 'genderId'
-      ? {
-          ..._column,
-          render: (_genderId: string) =>
-            _genderList.find(({ id }) => id === _genderId)?.name ?? _genderId
-        }
-      : _column
 
 interface ReactActorsPageProps extends ReactTableProps<ActorWithCountriesModel> {
   countryList: CountriesModel[]
@@ -103,13 +78,7 @@ export const ReactActorsPage: FC<ReactActorsPageProps> = ({
           )
 
     return {
-      columns: [
-        ...columns
-          .map(parseDateColumn)
-          .map(parseCountriesColumn)
-          .map(parseGenderColumn(genderList)),
-        optionsColumn
-      ],
+      columns: [...parsePersonColumns(columns, genderList), optionsColumn],
       dataSource: filteredDataSoruce
     }
   }, [

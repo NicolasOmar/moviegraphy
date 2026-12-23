@@ -1,3 +1,5 @@
+import type { Dayjs } from 'dayjs'
+
 import { HTTP_STATUS, USER_ERROR_MESSAGES } from './constants'
 import { HttpError } from './types/api'
 
@@ -189,3 +191,98 @@ export const parseValueToIsoDate = (_rawDate: Date | number | string): Date => {
  */
 export const parseNamesToText = (_namedRecords?: Array<{ name: string }>): string =>
   _namedRecords?.map(({ name }) => name).join(', ') ?? ''
+
+/** Builds the nested `create` records that link a new or updated entity to its countries
+ *
+ * @param _countries - Raw `countries` value coming from a form submission
+ * @returns One `{ countryId }` object per unique, non-empty id
+ */
+export const parseCountriesToRelations = (
+  _countries: string | string[]
+): Array<{ countryId: string }> =>
+  parseIdStringToArray(_countries).map(_countryId => ({ countryId: _countryId }))
+
+/** Replaces a record's country join records with the countries themselves
+ *
+ * @param _record - A record fetched with `INCLUDE_COUNTRIES`
+ * @returns The same record with `countries` as a plain list of countries
+ */
+export const parseRecordCountries = <Country, Entity extends { countries: { country: Country }[] }>(
+  _record: Entity
+) => ({
+  ..._record,
+  countries: _record.countries.map(({ country }): Entity['countries'][number]['country'] => country)
+})
+
+/** Maps records into the options of a select or radio form input
+ *
+ * @param _namedRecords - Records that carry an `id` and a `name`
+ * @returns One `{ label, value }` option per record
+ */
+export const parseRecordsToOptions = (_namedRecords: Array<{ id: string; name: string }>) =>
+  _namedRecords.map(({ id, name }) => ({ label: name, value: id }))
+
+/** Turns the days picked for a person's born and passed dates into what the API expects
+ *
+ * - Dates are stored in UTC: the picked local day is sent as its local midnight instant
+ *
+ * @param _bornDate - Picked born date
+ * @param _deadDate - Picked passed date, if any
+ * @returns Both dates as ISO strings, `deadDate` being `null` when not picked
+ */
+export const parsePickedDates = (_bornDate: Dayjs, _deadDate?: Dayjs | null) => ({
+  bornDate: _bornDate.startOf('day').toISOString(),
+  deadDate: _deadDate?.startOf('day').toISOString() ?? null
+})
+
+/** API responses carry dates as ISO strings; the lists keep `Date` objects (as the pages'
+ * server-rendered rows do), so the tables and view modals show them in the user's local time
+ *
+ * @param _record - A person (actor, director) parsed from an API response
+ * @returns The same record with `bornDate` and `deadDate` as `Date` objects
+ */
+export const parseRecordDates = <
+  Entity extends { bornDate: Date | string; deadDate?: Date | null | string }
+>(
+  _record: Entity
+) => ({
+  ..._record,
+  bornDate: new Date(_record.bornDate),
+  deadDate: _record.deadDate ? new Date(_record.deadDate) : null
+})
+
+/** Adds the cell renderers shared by the people (actors, directors) tables
+ *
+ * - `bornDate` and `deadDate` are stored in UTC and shown in the user's local time
+ * - `countries` is shown as comma-joined names
+ * - `genderId` is shown as the gender's name, or as the raw id when unknown
+ *
+ * @param _columns - Table columns, identified by their `dataIndex`
+ * @param _genderList - Genders used to name the `genderId` column
+ * @returns The columns with their `render` functions; other columns are returned as received
+ */
+export const parsePersonColumns = <Column extends { dataIndex?: unknown }>(
+  _columns: Column[],
+  _genderList: Array<{ id: string; name: string }>
+) =>
+  _columns.map(_column => {
+    switch (_column.dataIndex) {
+      case 'bornDate':
+      case 'deadDate':
+        return {
+          ..._column,
+          render: (_date: Date | null | string) =>
+            _date ? new Date(_date).toLocaleDateString() : ''
+        }
+      case 'countries':
+        return { ..._column, render: parseNamesToText }
+      case 'genderId':
+        return {
+          ..._column,
+          render: (_genderId: string) =>
+            _genderList.find(({ id }) => id === _genderId)?.name ?? _genderId
+        }
+      default:
+        return _column
+    }
+  })

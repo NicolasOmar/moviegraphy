@@ -1,12 +1,20 @@
 import type { DirectorApiModel, DirectorWithCountriesModel } from '@ts-types/entities'
 
 import { type CreateOrUpdateOne, type GetMany, HttpError } from '@ts-types/api'
-import { DIRECTOR_ERROR_MESSAGES, HTTP_STATUS, PRISMA_ERROR_CODES } from '@ts/constants'
-import { getPrismaErrorCode, parseApiErrorToHttpError, parseIdStringToArray } from '@ts/parsers'
+import {
+  DIRECTOR_ERROR_MESSAGES,
+  HTTP_STATUS,
+  INCLUDE_COUNTRIES,
+  PRISMA_ERROR_CODES
+} from '@ts/constants'
+import {
+  getPrismaErrorCode,
+  parseApiErrorToHttpError,
+  parseCountriesToRelations,
+  parseRecordCountries
+} from '@ts/parsers'
 
 import prismaInstance from '../prisma'
-
-const DIRECTOR_INCLUDE_COUNTRIES = { countries: { include: { country: true } } } as const
 
 /** Maps Prisma errors to the HTTP errors a director write should return
  *
@@ -43,9 +51,7 @@ export const createDirector: CreateOrUpdateOne<
 > = async _directorFormData => {
   try {
     const { countries, loggedUserId, ...directorToCreate } = _directorFormData
-    const parsedCountries = parseIdStringToArray(countries).map(_countryId => ({
-      countryId: _countryId
-    }))
+    const parsedCountries = parseCountriesToRelations(countries)
 
     const isDirectorNameAlreadyUsed = await prismaInstance.directors.findUnique({
       where: {
@@ -70,13 +76,10 @@ export const createDirector: CreateOrUpdateOne<
         countries: { create: parsedCountries },
         userId: loggedUserId
       },
-      include: DIRECTOR_INCLUDE_COUNTRIES
+      include: INCLUDE_COUNTRIES
     })
 
-    return {
-      ...createdDirector,
-      countries: createdDirector.countries.map(({ country }) => country)
-    }
+    return parseRecordCountries(createdDirector)
   } catch (_createDirectorError) {
     throw parseDirectorWriteError(_createDirectorError, '[POST /api/directors]')
   }
@@ -92,14 +95,11 @@ export const getDirectorsList: GetMany<
 > = async _loggedUserId => {
   try {
     const directorsList = await prismaInstance.directors.findMany({
-      include: DIRECTOR_INCLUDE_COUNTRIES,
+      include: INCLUDE_COUNTRIES,
       where: { userId: _loggedUserId }
     })
 
-    return directorsList.map(_director => ({
-      ..._director,
-      countries: _director.countries.map(({ country }) => country)
-    }))
+    return directorsList.map(parseRecordCountries)
   } catch (_getDirectorsListError) {
     throw parseApiErrorToHttpError(_getDirectorsListError, '[GET /api/directors]')
   }
