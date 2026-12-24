@@ -1,3 +1,9 @@
+# [1.18.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.17.0...v1.18.0) (2026-12-24)
+
+### Features
+
+* add a view modal for directors ([746e8d4](https://github.com/NicolasOmar/moviegraphy/commit/746e8d4eb7bda99e8a4d5565aa15761cb21da0ee))
+
 # [1.17.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.16.0...v1.17.0) (2026-12-24)
 
 ### Bug Fixes
