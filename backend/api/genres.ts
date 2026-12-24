@@ -3,7 +3,7 @@ import type { GenreApiModel, GenreWithMovieAmount } from '@ts-types/entities'
 
 import { type CreateOrUpdateOne, type DeleteOne, type GetMany, HttpError } from '@ts-types/api'
 import { GENRE_ERROR_MESSAGES, HTTP_STATUS, PRISMA_ERROR_CODES } from '@ts/constants'
-import { getPrismaErrorCode, parseApiErrorToHttpError } from '@ts/parsers'
+import { parseApiErrorToHttpError } from '@ts/parsers'
 import { v6 } from 'uuid'
 
 import prismaInstance from '../prisma'
@@ -25,7 +25,7 @@ export const createGenre: CreateOrUpdateOne<GenreApiModel, GenresModel> = async 
     })
 
     if (alreadyUsedName) {
-      throw new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
+      throw new HttpError(HTTP_STATUS.CONFLICT, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
     return await prismaInstance.genres.create({
@@ -36,7 +36,9 @@ export const createGenre: CreateOrUpdateOne<GenreApiModel, GenresModel> = async 
       }
     })
   } catch (_createGerneError) {
-    throw parseApiErrorToHttpError(_createGerneError, '[POST /api/genres]')
+    throw parseApiErrorToHttpError(_createGerneError, '[POST /api/genres]', {
+      [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: GENRE_ERROR_MESSAGES.NAME_ALREADY_USED
+    })
   }
 }
 
@@ -59,7 +61,7 @@ export const updateGenre: CreateOrUpdateOne<GenreApiModel, GenresModel> = async 
     })
 
     if (isNameAlreadyUsed && isNameAlreadyUsed.id !== id) {
-      throw new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
+      throw new HttpError(HTTP_STATUS.CONFLICT, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
     return await prismaInstance.genres.update({
@@ -67,11 +69,10 @@ export const updateGenre: CreateOrUpdateOne<GenreApiModel, GenresModel> = async 
       where: { id, userId: loggedUserId }
     })
   } catch (_updateGenreError) {
-    if (getPrismaErrorCode(_updateGenreError) === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
-      throw new HttpError(HTTP_STATUS.NOT_FOUND, GENRE_ERROR_MESSAGES.NOT_FOUND)
-    }
-
-    throw parseApiErrorToHttpError(_updateGenreError, '[PATCH /api/genres]')
+    throw parseApiErrorToHttpError(_updateGenreError, '[PATCH /api/genres]', {
+      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: GENRE_ERROR_MESSAGES.NOT_FOUND,
+      [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: GENRE_ERROR_MESSAGES.NAME_ALREADY_USED
+    })
   }
 }
 
@@ -117,10 +118,8 @@ export const deleteGenre: DeleteOne<{ genreId: string; loggedUserId: string }> =
 
     return true
   } catch (_deleteGenreError) {
-    if (getPrismaErrorCode(_deleteGenreError) === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
-      throw new HttpError(HTTP_STATUS.NOT_FOUND, GENRE_ERROR_MESSAGES.NOT_FOUND)
-    }
-
-    throw parseApiErrorToHttpError(_deleteGenreError, '[DELETE /api/genres]')
+    throw parseApiErrorToHttpError(_deleteGenreError, '[DELETE /api/genres]', {
+      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: GENRE_ERROR_MESSAGES.NOT_FOUND
+    })
   }
 }

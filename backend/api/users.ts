@@ -3,14 +3,18 @@ import type { CreateOrUpdateOne, GetOne } from '@ts-types/api'
 import type { PasswordUpdateModel, UserUpdateFormModel } from '@ts-types/entities'
 
 import { HttpError } from '@ts-types/api'
-import { HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
+import {
+  buildUsernameTakenMessage,
+  HTTP_STATUS,
+  PRISMA_ERROR_CODES,
+  USER_ERROR_MESSAGES
+} from '@ts/constants'
 import { getISODateWithDaysOffset } from '@ts/helpers'
 import { parseApiErrorToHttpError } from '@ts/parsers'
 import { compareHashed, createToken, hashString, hashToken } from '@ts/tokens'
 import { v6 } from 'uuid'
 
 import prismaInstance from '../prisma'
-import { Prisma } from '../prisma/generated/client'
 
 /** `[CREATE]` function for users
  *
@@ -46,15 +50,9 @@ export const createUser: CreateOrUpdateOne<UsersModel, string> = async _newUser 
 
     return rawToken
   } catch (_createUserError) {
-    if (
-      _createUserError instanceof Prisma.PrismaClientKnownRequestError &&
-      _createUserError.code === 'P2002'
-    ) {
-      console.error('[POST /api/users]', { error: _createUserError })
-      throw new HttpError(HTTP_STATUS.CONFLICT, USER_ERROR_MESSAGES.DUPLICATE_EMAIL)
-    }
-
-    throw parseApiErrorToHttpError(_createUserError, '[POST /api/users]')
+    throw parseApiErrorToHttpError(_createUserError, '[POST /api/users]', {
+      [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: USER_ERROR_MESSAGES.DUPLICATE_EMAIL
+    })
   }
 }
 
@@ -74,7 +72,7 @@ export const updateUser: CreateOrUpdateOne<UserUpdateFormModel> = async ({
     })
 
     if (isUserNameAlreadyUser) {
-      throw new HttpError(HTTP_STATUS.BAD_REQUEST, `Username '${username}' is already taken`)
+      throw new HttpError(HTTP_STATUS.CONFLICT, buildUsernameTakenMessage(username))
     }
 
     await prismaInstance.users.update({
@@ -84,7 +82,9 @@ export const updateUser: CreateOrUpdateOne<UserUpdateFormModel> = async ({
 
     return true
   } catch (_updateUserError) {
-    throw parseApiErrorToHttpError(_updateUserError, '[PATCH /api/users]')
+    throw parseApiErrorToHttpError(_updateUserError, '[PATCH /api/users]', {
+      [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: buildUsernameTakenMessage(username)
+    })
   }
 }
 

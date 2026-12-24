@@ -81,7 +81,7 @@ export const ReactMoviePage: FC<ReactMoviePageProps> = ({
       'dataIndex' in _column && NAMED_RELATION_COLUMNS.has(String(_column.dataIndex))
         ? {
             ..._column,
-            render: parseNamesToText
+            render: (_records?: Array<{ name: string }>) => parseNamesToText(_records)
           }
         : _column
     )

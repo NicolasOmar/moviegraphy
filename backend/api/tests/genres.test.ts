@@ -35,16 +35,14 @@ describe('createGenre', () => {
     expect(result).toEqual(genre)
   })
 
-  it('rejects with a 500 HttpError and never creates when the genre name is already taken', async () => {
+  it('rejects with a 409 HttpError and never creates when the genre name is already taken', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const [genre] = genreMocks
     mockedPrisma.genres.findUnique.mockResolvedValue(genre)
 
     await expect(
       createGenre({ id: genre.id, loggedUserId: genre.userId, name: genre.name })
-    ).rejects.toEqual(
-      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
-    )
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.CONFLICT, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED))
     expect(mockedPrisma.genres.create).not.toHaveBeenCalled()
   })
 
@@ -57,6 +55,17 @@ describe('createGenre', () => {
     await expect(
       createGenre({ id: genre.id, loggedUserId: genre.userId, name: genre.name })
     ).rejects.toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'unique constraint failed'))
+  })
+
+  it('returns a 409 on a unique violation (Prisma P2002)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const [genre] = genreMocks
+    mockedPrisma.genres.findUnique.mockResolvedValue(null)
+    mockedPrisma.genres.create.mockRejectedValue({ code: 'P2002' })
+
+    await expect(
+      createGenre({ id: genre.id, loggedUserId: genre.userId, name: genre.name })
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.CONFLICT, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED))
   })
 
   it('wraps a non-Error rejection from genres.findUnique into a 500 HttpError with the stringified value', async () => {
@@ -115,17 +124,26 @@ describe('updateGenre', () => {
     ).rejects.toEqual(new HttpError(HTTP_STATUS.NOT_FOUND, GENRE_ERROR_MESSAGES.NOT_FOUND))
   })
 
-  it('rejects with a 500 HttpError and never updates when another genre uses the name', async () => {
+  it('rejects with a 409 HttpError and never updates when another genre uses the name', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const [genre, otherGenre] = genreMocks
     mockedPrisma.genres.findUnique.mockResolvedValue(otherGenre)
 
     await expect(
       updateGenre({ id: genre.id, loggedUserId: genre.userId, name: otherGenre.name })
-    ).rejects.toEqual(
-      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED)
-    )
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.CONFLICT, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED))
     expect(mockedPrisma.genres.update).not.toHaveBeenCalled()
+  })
+
+  it('returns a 409 on a unique violation while updating (Prisma P2002)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const [genre] = genreMocks
+    mockedPrisma.genres.findUnique.mockResolvedValue(null)
+    mockedPrisma.genres.update.mockRejectedValue({ code: 'P2002' })
+
+    await expect(
+      updateGenre({ id: genre.id, loggedUserId: genre.userId, name: genre.name })
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.CONFLICT, GENRE_ERROR_MESSAGES.NAME_ALREADY_USED))
   })
 
   it('wraps a rejection from genres.update into a 500 HttpError carrying the original message', async () => {

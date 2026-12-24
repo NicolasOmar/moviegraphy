@@ -1,5 +1,5 @@
 import { HttpError } from '@ts-types/api'
-import { HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
+import { buildUsernameTakenMessage, HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
 import { sessionMocks, userMocks } from '@ts/mocks'
 import { compareHashed, hashString } from '@ts/tokens'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -175,7 +175,18 @@ describe('updateUser', () => {
     })
   })
 
-  it('rejects with a 400 HttpError and never updates when the new username is already taken', async () => {
+  it('returns the taken username error on a unique violation (Prisma P2002)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const [user] = userMocks
+    mockedPrisma.users.findUnique.mockResolvedValue(null)
+    mockedPrisma.users.update.mockRejectedValue({ code: 'P2002' })
+
+    await expect(
+      updateUser({ loggedUserId: user.id, name: user.name, username: 'newUsername' })
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.CONFLICT, buildUsernameTakenMessage('newUsername')))
+  })
+
+  it('rejects with a 409 HttpError and never updates when the new username is already taken', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const [user, otherUser] = userMocks
     mockedPrisma.users.findUnique.mockResolvedValue(otherUser)
@@ -183,7 +194,7 @@ describe('updateUser', () => {
     await expect(
       updateUser({ loggedUserId: user.id, name: user.name, username: otherUser.username })
     ).rejects.toEqual(
-      new HttpError(HTTP_STATUS.BAD_REQUEST, `Username '${otherUser.username}' is already taken`)
+      new HttpError(HTTP_STATUS.CONFLICT, buildUsernameTakenMessage(otherUser.username))
     )
     expect(mockedPrisma.users.update).not.toHaveBeenCalled()
   })

@@ -13,15 +13,16 @@ datasource db {
 }
 
 model Users {
-  id       String     @id @unique
-  name     String?    @db.VarChar(25)
-  username String     @unique @db.VarChar(50)
-  email    String     @unique @db.VarChar(50)
-  password String     @db.Text
-  tokens   Sessions[]
-  movies   Movies[]
-  genres   Genres[]
-  actors   Actors[]
+  id        String      @id @unique
+  name      String?     @db.VarChar(25)
+  username  String      @unique @db.VarChar(50)
+  email     String      @unique @db.VarChar(50)
+  password  String      @db.Text
+  tokens    Sessions[]
+  movies    Movies[]
+  genres    Genres[]
+  actors    Actors[]
+  directors Directors[]
 }
 
 model Sessions {
@@ -36,19 +37,21 @@ model Sessions {
 }
 
 model Countries {
-  id           String              @id @unique
-  name         String              @unique
-  officialName String?             @unique
-  alpha2       String              @unique
-  alpha3       String              @unique
+  id           String                 @id @unique
+  name         String                 @unique
+  officialName String?                @unique
+  alpha2       String                 @unique
+  alpha3       String                 @unique
   actors       CountriesOnActors[]
+  directors    CountriesOnDirectors[]
   movies       CountriesOnMovies[]
 }
 
 model Genders {
-  id     String   @id @unique
-  name   String   @unique
-  actors Actors[]
+  id        String      @id @unique
+  name      String      @unique
+  actors    Actors[]
+  directors Directors[]
 }
 
 model Movies {
@@ -92,7 +95,7 @@ model Actors {
   user      Users               @relation(fields: [userId], references: [id], onDelete: Cascade)
   countries CountriesOnActors[]
 
-  @@unique([name, lastName])
+  @@unique([name, lastName, userId])
 }
 
 model CountriesOnActors {
@@ -103,6 +106,31 @@ model CountriesOnActors {
   assignedAt DateTime  @default(now())
 
   @@id([actorId, countryId])
+}
+
+model Directors {
+  id        String                 @id @unique
+  name      String                 @db.VarChar(100)
+  lastName  String                 @db.VarChar(100)
+  bornDate  DateTime
+  deadDate  DateTime?
+  genderId  String
+  gender    Genders                @relation(fields: [genderId], references: [id], onDelete: Cascade)
+  userId    String
+  user      Users                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  countries CountriesOnDirectors[]
+
+  @@unique([name, lastName, userId])
+}
+
+model CountriesOnDirectors {
+  director   Directors @relation(fields: [directorId], references: [id], onDelete: Cascade)
+  directorId String
+  country    Countries @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  countryId  String
+  assignedAt DateTime  @default(now())
+
+  @@id([directorId, countryId])
 }
 
 model CountriesOnMovies {

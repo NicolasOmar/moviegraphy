@@ -29,6 +29,7 @@ import {
 import { fetchWithAuth, publishFormError } from '@ts/helpers'
 import {
   parseModelToFormData,
+  parseRecordsToOptions,
   parseResponseErrorToMessage,
   parseResponseMessageToEntity
 } from '@ts/parsers'
@@ -55,7 +56,7 @@ export const useMovieForm = ({
             ..._inputConfig,
             config: {
               ..._inputConfig.config,
-              options: countryList.map(_country => ({ label: _country.name, value: _country.id }))
+              options: parseRecordsToOptions(countryList)
             }
           }
         : _inputConfig
@@ -68,7 +69,7 @@ export const useMovieForm = ({
           initialValue: [],
           label: 'Genres',
           name: 'genres',
-          options: genreList.map(_genre => ({ label: _genre.name, value: _genre.id }))
+          options: parseRecordsToOptions(genreList)
         },
         type: 'select'
       }

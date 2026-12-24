@@ -29,24 +29,15 @@ import {
 import { fetchWithAuth, publishFormError } from '@ts/helpers'
 import {
   parseModelToFormData,
+  parsePickedDates,
+  parseRecordDates,
+  parseRecordsToOptions,
   parseResponseErrorToMessage,
   parseResponseMessageToEntity
 } from '@ts/parsers'
 import { Form } from 'antd'
 import dayjs from 'dayjs'
 import { useCallback, useMemo, useState } from 'react'
-
-/** API responses carry dates as ISO strings; the list keeps `Date` objects (as the page's
- * server-rendered rows do), so the table and view modal show them in the user's local time
- *
- * @param _actor - An actor (with its countries) parsed from an API response
- * @returns The same actor with `bornDate` and `deadDate` as `Date` objects
- */
-const parseActorDates = (_actor: ActorWithCountriesModel): ActorWithCountriesModel => ({
-  ..._actor,
-  bornDate: new Date(_actor.bornDate),
-  deadDate: _actor.deadDate ? new Date(_actor.deadDate) : null
-})
 
 interface ReactActorFormProps {
   countryList: CountriesModel[]
@@ -69,7 +60,7 @@ export const useActorForm = ({
             ..._inputConfig,
             config: {
               ..._inputConfig.config,
-              options: countryList.map(_country => ({ label: _country.name, value: _country.id }))
+              options: parseRecordsToOptions(countryList)
             }
           }
         case 'genderId':
@@ -77,7 +68,7 @@ export const useActorForm = ({
             ..._inputConfig,
             config: {
               ..._inputConfig.config,
-              options: genderList.map(_gender => ({ label: _gender.name, value: _gender.id }))
+              options: parseRecordsToOptions(genderList)
             }
           }
         default:
@@ -102,9 +93,7 @@ export const useActorForm = ({
 
       const actorFormData = parseModelToFormData({
         ..._actorToSubmit,
-        // Dates are stored in UTC: the picked local day is sent as its local midnight instant
-        bornDate: _actorToSubmit.bornDate.startOf('day').toISOString(),
-        deadDate: _actorToSubmit.deadDate?.startOf('day').toISOString() ?? null,
+        ...parsePickedDates(_actorToSubmit.bornDate, _actorToSubmit.deadDate),
         ...(isInCreateMode ? {} : { id: actorInContext.id })
       })
       const actorSubmitResponse = await fetchWithAuth(API_URLS.ACTORS, {
@@ -118,7 +107,7 @@ export const useActorForm = ({
         return false
       }
 
-      const submittedActor = parseActorDates(
+      const submittedActor = parseRecordDates(
         await parseResponseMessageToEntity<ActorWithCountriesModel>(actorSubmitResponse)
       )
 

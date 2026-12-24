@@ -43,7 +43,13 @@ describe('createActor', () => {
     })
 
     expect(mockedPrisma.actors.findUnique).toHaveBeenCalledWith({
-      where: { name_lastName: { lastName: actor.lastName, name: actor.name } }
+      where: {
+        name_lastName_userId: {
+          lastName: actor.lastName,
+          name: actor.name,
+          userId: actor.userId
+        }
+      }
     })
     expect(mockedPrisma.actors.create).toHaveBeenCalledWith({
       data: {
@@ -59,6 +65,34 @@ describe('createActor', () => {
       include: { countries: { include: { country: true } } }
     })
     expect(result).toEqual({ ...actor, countries: [country] })
+  })
+
+  it("is not blocked by another user's actor with the same name/lastName", async () => {
+    const [actor, otherActor] = actorMocks
+    const otherUsersActor = { ...actor, id: 'other-id', userId: otherActor.userId }
+    mockedPrisma.actors.findUnique.mockImplementation((({
+      where
+    }: {
+      where: { name_lastName_userId: { userId: string } }
+    }) =>
+      Promise.resolve(
+        where.name_lastName_userId.userId === otherUsersActor.userId ? otherUsersActor : null
+      )) as never)
+    mockedPrisma.actors.create.mockResolvedValue({ ...actor, countries: [] } as never)
+
+    await expect(
+      createActor({
+        bornDate: actor.bornDate,
+        countries: '',
+        deadDate: actor.deadDate,
+        genderId: actor.genderId,
+        id: actor.id,
+        lastName: actor.lastName,
+        loggedUserId: actor.userId,
+        name: actor.name
+      })
+    ).resolves.toEqual({ ...actor, countries: [] })
+    expect(mockedPrisma.actors.create).toHaveBeenCalled()
   })
 
   it('creates an actor with no related countries when countries is empty', async () => {
@@ -82,7 +116,7 @@ describe('createActor', () => {
     )
   })
 
-  it('rejects with a 500 HttpError and never creates when the name/lastName combination is already taken', async () => {
+  it('rejects with a 409 HttpError and never creates when the name/lastName combination is already taken', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const [actor] = actorMocks
     mockedPrisma.actors.findUnique.mockResolvedValue(actor)
@@ -98,7 +132,7 @@ describe('createActor', () => {
         loggedUserId: actor.userId,
         name: actor.name
       })
-    ).rejects.toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'Name already used'))
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.CONFLICT, 'Name already used'))
     expect(mockedPrisma.actors.create).not.toHaveBeenCalled()
   })
 
@@ -268,7 +302,13 @@ describe('updateActor', () => {
       countries: []
     })
     expect(mockedPrisma.actors.findUnique).toHaveBeenCalledWith({
-      where: { name_lastName: { lastName: actor.lastName, name: actor.name } }
+      where: {
+        name_lastName_userId: {
+          lastName: actor.lastName,
+          name: actor.name,
+          userId: actor.userId
+        }
+      }
     })
     expect(mockedPrisma.actors.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -277,12 +317,12 @@ describe('updateActor', () => {
     )
   })
 
-  it('rejects with a 500 HttpError and never writes when another actor uses the name/lastName', async () => {
+  it('rejects with a 409 HttpError and never writes when another actor uses the name/lastName', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mockedPrisma.actors.findUnique.mockResolvedValue(actorMocks[1])
 
     await expect(updateActor(buildInput())).rejects.toEqual(
-      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
+      new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     )
     expect(mockedPrisma.$transaction).not.toHaveBeenCalled()
   })
@@ -341,6 +381,35 @@ describe('actor write P2003 mapping', () => {
     await expect(updateActor(input)).rejects.toEqual(
       new HttpError(HTTP_STATUS.BAD_REQUEST, ACTOR_ERROR_MESSAGES.INVALID_RELATIONS)
     )
+  })
+})
+
+describe('actor write P2002 mapping', () => {
+  const [actor] = actorMocks
+  const input = {
+    bornDate: actor.bornDate,
+    countries: '',
+    deadDate: actor.deadDate,
+    genderId: actor.genderId,
+    id: actor.id,
+    lastName: actor.lastName,
+    loggedUserId: actor.userId,
+    name: actor.name
+  }
+  const nameUsedError = new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
+
+  it('createActor returns the duplicated name error', async () => {
+    mockedPrisma.actors.findUnique.mockResolvedValue(null)
+    mockedPrisma.actors.create.mockRejectedValue({ code: 'P2002' })
+
+    await expect(createActor(input)).rejects.toEqual(nameUsedError)
+  })
+
+  it('updateActor returns the duplicated name error', async () => {
+    mockedPrisma.actors.findUnique.mockResolvedValue(null)
+    mockedPrisma.$transaction.mockRejectedValue({ code: 'P2002' })
+
+    await expect(updateActor(input)).rejects.toEqual(nameUsedError)
   })
 })
 

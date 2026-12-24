@@ -13,11 +13,17 @@ export enum API_METHODS {
 
 export enum API_URLS {
   ACTORS = '/api/actors',
+  DIRECTORS = '/api/directors',
   GENRES = '/api/genres',
   MOVIES = '/api/movies',
   PASSWORDS = '/api/passwords',
   SESSIONS = '/api/sessions',
   USERS = '/api/users'
+}
+
+export enum DIRECTOR_ERROR_MESSAGES {
+  INVALID_RELATIONS = 'One or more selected countries or the gender do not exist',
+  NAME_ALREADY_USED = 'Name already used'
 }
 
 export enum GENRE_ERROR_MESSAGES {
@@ -43,7 +49,15 @@ export enum MOVIE_ERROR_MESSAGES {
 /** Prisma error codes handled by the API layer */
 export enum PRISMA_ERROR_CODES {
   FOREIGN_KEY_VIOLATION = 'P2003',
-  RECORD_NOT_FOUND = 'P2025'
+  RECORD_NOT_FOUND = 'P2025',
+  UNIQUE_VIOLATION = 'P2002'
+}
+
+/** Messages used for a Prisma error when the caller does not provide its own */
+export enum PRISMA_ERROR_MESSAGES {
+  DUPLICATE_RECORD = 'A record with these values already exists',
+  INVALID_RELATIONS = 'One or more related records do not exist',
+  RECORD_NOT_FOUND = 'Record not found'
 }
 
 /** Builds the confirmation message shown before deleting an entity
@@ -69,8 +83,17 @@ export const buildGenreDeleteConfirmationMessage = (
 ): string =>
   `The genre '${_genreName}' has ${_moviesAmount} movies registered, are you sure you want to delete the genre anyways?`
 
+/** Builds the error message returned when a username belongs to another user
+ *
+ * @param _username - Username that is already registered
+ * @returns The error message to display to the user
+ */
+export const buildUsernameTakenMessage = (_username: string): string =>
+  `Username '${_username}' is already taken`
+
 export enum PAGE_URL {
   ACTORS = '/actors',
+  DIRECTORS = '/directors',
   GENRES = '/genres',
   HOME = '/',
   LOGIN = '/login',
@@ -103,6 +126,9 @@ export enum ACTOR_SUCCESS_MESSAGES {
   UPDATE = 'Actor updated'
 }
 
+/** Prisma `include` used to fetch a record with its related countries */
+export const INCLUDE_COUNTRIES = { countries: { include: { country: true } } } as const
+
 export enum COMMON_ERROR_MESSAGES {
   FORM_ERRORS = 'Check the form messages',
   UNEXPECTED = 'Something went wrong, please try again'
@@ -117,6 +143,17 @@ export enum COMMON_LABELS {
   OPTIONS = 'Options',
   SEARCH_BY_NAME = 'Search by name',
   VIEW = 'View'
+}
+
+export enum DIRECTOR_LABELS {
+  NEW_BTN = '+ New Director',
+  NO_DATA = 'There are not registered Directors',
+  NO_SEARCH_DATA = 'There are no registered directors based on your search',
+  TITLE = 'List of Directors'
+}
+
+export enum DIRECTOR_SUCCESS_MESSAGES {
+  CREATE = 'Director created'
 }
 
 export enum GENRE_LABELS {

@@ -1,3 +1,5 @@
+import type { HTTP_STATUS, PRISMA_ERROR_CODES } from '@ts/constants'
+
 /** Used for `[CREATE]` or `[UPDATE]` API methods
  * @typeParam InputEntity - Data structure for database insert or update
  * @typeParam OutputEntity - Data structure that will the return value. `boolean` by default
@@ -33,6 +35,11 @@ export type GetMany<InputEntity = string, OutputEntity = boolean> = (
 export type GetOne<InputEntity = string, OutputEntity = boolean> = (
   _finder: InputEntity
 ) => Promise<OutputEntity>
+
+/** Per Prisma code replacements of the default response: a message keeps the default status */
+export type PrismaErrorOverrides = Partial<Record<PRISMA_ERROR_CODES, PrismaErrorResponse | string>>
+
+export type PrismaErrorResponse = { message: string; status: HTTP_STATUS }
 
 /** Error carrying an HTTP status code, so API endpoints can translate it into a Response without inspecting error internals. */
 export class HttpError extends Error {
