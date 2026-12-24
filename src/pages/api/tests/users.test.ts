@@ -2,12 +2,8 @@ import type { APIContext } from 'astro'
 
 import { createUser, updateUser } from '@api/users'
 import { HttpError } from '@ts-types/api'
-import {
-  buildUsernameTakenMessage,
-  HTTP_STATUS,
-  SESSION_COOKIE_NAME,
-  USER_ERROR_MESSAGES
-} from '@ts/constants'
+import { HTTP_STATUS, SESSION_COOKIE_NAME, USER_ERROR_MESSAGES } from '@ts/constants'
+import { buildUsernameTakenMessage } from '@ts/helpers'
 import { userMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -47,6 +47,17 @@ export enum MOVIE_ERROR_MESSAGES {
   NOT_FOUND = 'Movie not found'
 }
 
+export enum PAGE_URL {
+  ACTORS = '/actors',
+  DIRECTORS = '/directors',
+  GENRES = '/genres',
+  HOME = '/',
+  LOGIN = '/login',
+  MOVIES = '/movies',
+  USERS_CREATE = '/users/create',
+  USERS_UPDATE = '/users/update'
+}
+
 /** Prisma error codes handled by the API layer */
 export enum PRISMA_ERROR_CODES {
   FOREIGN_KEY_VIOLATION = 'P2003',
@@ -59,48 +70,6 @@ export enum PRISMA_ERROR_MESSAGES {
   DUPLICATE_RECORD = 'A record with these values already exists',
   INVALID_RELATIONS = 'One or more related records do not exist',
   RECORD_NOT_FOUND = 'Record not found'
-}
-
-/** Builds the confirmation message shown before deleting an entity
- *
- * @param _entityType - Type of the entity about to be deleted, as shown to the user
- * @param _entityName - Name of the entity about to be deleted
- * @returns The confirmation message to display on the deletion modal
- */
-export const buildDeleteConfirmationMessage = (
-  _entityType: 'actor' | 'genre' | 'movie',
-  _entityName: string
-): string => `Are you sure you want to delete the ${_entityType} '${_entityName}'?`
-
-/** Builds the confirmation message shown before deleting a genre that still has movies linked to it
- *
- * @param _genreName - Name of the genre about to be deleted
- * @param _moviesAmount - Amount of movies currently linked to that genre
- * @returns The confirmation message to display on the deletion modal
- */
-export const buildGenreDeleteConfirmationMessage = (
-  _genreName: string,
-  _moviesAmount: number
-): string =>
-  `The genre '${_genreName}' has ${_moviesAmount} movies registered, are you sure you want to delete the genre anyways?`
-
-/** Builds the error message returned when a username belongs to another user
- *
- * @param _username - Username that is already registered
- * @returns The error message to display to the user
- */
-export const buildUsernameTakenMessage = (_username: string): string =>
-  `Username '${_username}' is already taken`
-
-export enum PAGE_URL {
-  ACTORS = '/actors',
-  DIRECTORS = '/directors',
-  GENRES = '/genres',
-  HOME = '/',
-  LOGIN = '/login',
-  MOVIES = '/movies',
-  USERS_CREATE = '/users/create',
-  USERS_UPDATE = '/users/update'
 }
 
 export enum USER_ERROR_MESSAGES {

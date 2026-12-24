@@ -54,3 +54,34 @@ export const getISODateWithDaysOffset = (days: number): Date => {
 
 export const publishFormError = () =>
   publishNotification({ content: COMMON_ERROR_MESSAGES.FORM_ERRORS, type: 'error' })
+
+/** Builds the confirmation message shown before deleting an entity
+ *
+ * @param _entityType - Type of the entity about to be deleted, as shown to the user
+ * @param _entityName - Name of the entity about to be deleted
+ * @returns The confirmation message to display on the deletion modal
+ */
+export const buildDeleteConfirmationMessage = (
+  _entityType: 'actor' | 'genre' | 'movie',
+  _entityName: string
+): string => `Are you sure you want to delete the ${_entityType} '${_entityName}'?`
+
+/** Builds the confirmation message shown before deleting a genre that still has movies linked to it
+ *
+ * @param _genreName - Name of the genre about to be deleted
+ * @param _moviesAmount - Amount of movies currently linked to that genre
+ * @returns The confirmation message to display on the deletion modal
+ */
+export const buildGenreDeleteConfirmationMessage = (
+  _genreName: string,
+  _moviesAmount: number
+): string =>
+  `The genre '${_genreName}' has ${_moviesAmount} movies registered, are you sure you want to delete the genre anyways?`
+
+/** Builds the error message returned when a username belongs to another user
+ *
+ * @param _username - Username that is already registered
+ * @returns The error message to display to the user
+ */
+export const buildUsernameTakenMessage = (_username: string): string =>
+  `Username '${_username}' is already taken`
