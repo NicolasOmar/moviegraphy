@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockReset } from 'vitest-mock-extended'
 
 import prisma from '../../prisma'
-import { createDirector, getDirectorsList } from '../directors'
+import { createDirector, getDirectorsList, getDirectorWithCountries } from '../directors'
 
 vi.mock('../../prisma', () => import('../mocks/prisma'))
 
@@ -138,6 +138,45 @@ describe('getDirectorsList', () => {
 
     await expect(getDirectorsList(directorMocks[0].userId)).rejects.toEqual(
       new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'connection lost')
+    )
+  })
+})
+
+describe('getDirectorWithCountries', () => {
+  const [director] = directorMocks
+  const input = { directorId: director.id, loggedUserId: director.userId }
+
+  it('returns the director flattening its countries and scopes the query to the logged user', async () => {
+    const [country] = countryMocks
+    mockedPrisma.directors.findUnique.mockResolvedValue({
+      ...director,
+      countries: [{ country, countryId: country.id, directorId: director.id }]
+    } as never)
+
+    const result = await getDirectorWithCountries(input)
+
+    expect(mockedPrisma.directors.findUnique).toHaveBeenCalledWith({
+      include: { countries: { include: { country: true } } },
+      where: { id: director.id, userId: director.userId }
+    })
+    expect(result).toEqual({ ...director, countries: [country] })
+  })
+
+  it('rejects with a 404 HttpError when the director does not exist or belongs to another user', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.directors.findUnique.mockResolvedValue(null)
+
+    await expect(getDirectorWithCountries(input)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.NOT_FOUND, DIRECTOR_ERROR_MESSAGES.NOT_FOUND)
+    )
+  })
+
+  it('wraps a prisma rejection into a 500 HttpError carrying the original message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.directors.findUnique.mockRejectedValue(new Error('db down'))
+
+    await expect(getDirectorWithCountries(input)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'db down')
     )
   })
 })

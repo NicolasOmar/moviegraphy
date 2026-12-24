@@ -23,7 +23,8 @@ export enum API_URLS {
 
 export enum DIRECTOR_ERROR_MESSAGES {
   INVALID_RELATIONS = 'One or more selected countries or the gender do not exist',
-  NAME_ALREADY_USED = 'Name already used'
+  NAME_ALREADY_USED = 'Name already used',
+  NOT_FOUND = 'Director not found'
 }
 
 export enum GENRE_ERROR_MESSAGES {

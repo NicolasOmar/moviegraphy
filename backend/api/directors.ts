@@ -1,6 +1,6 @@
 import type { DirectorApiModel, DirectorWithCountriesModel } from '@ts-types/entities'
 
-import { type CreateOrUpdateOne, type GetMany, HttpError } from '@ts-types/api'
+import { type CreateOrUpdateOne, type GetMany, type GetOne, HttpError } from '@ts-types/api'
 import {
   DIRECTOR_ERROR_MESSAGES,
   HTTP_STATUS,
@@ -86,5 +86,32 @@ export const getDirectorsList: GetMany<
     return directorsList.map(parseRecordCountries)
   } catch (_getDirectorsListError) {
     throw parseApiErrorToHttpError(_getDirectorsListError, '[GET /api/directors]')
+  }
+}
+
+/** `[GET]` function for a single director with its related countries
+ *
+ * - Only returns the director if it belongs to the logged user
+ *
+ * @param _getDirectorData - An object with the logged user's id and the director's id
+ * @returns A `DirectorWithCountriesModel` (with `countries` flattened)
+ */
+export const getDirectorWithCountries: GetOne<
+  { directorId: string; loggedUserId: string },
+  DirectorWithCountriesModel
+> = async ({ directorId, loggedUserId }) => {
+  try {
+    const directorWithCountries = await prismaInstance.directors.findUnique({
+      include: INCLUDE_COUNTRIES,
+      where: { id: directorId, userId: loggedUserId }
+    })
+
+    if (!directorWithCountries) {
+      throw new HttpError(HTTP_STATUS.NOT_FOUND, DIRECTOR_ERROR_MESSAGES.NOT_FOUND)
+    }
+
+    return parseRecordCountries(directorWithCountries)
+  } catch (_getDirectorWithCountriesError) {
+    throw parseApiErrorToHttpError(_getDirectorWithCountriesError, '[GET /api/directors/[id]]')
   }
 }

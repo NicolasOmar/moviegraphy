@@ -2,7 +2,9 @@ import type { ReactTableProps } from '@base-components/ReactTable'
 import type { CountriesModel, GendersModel } from '@models'
 import type { DirectorWithCountriesModel } from '@ts/types/entities'
 
+import { EyeOutlined } from '@ant-design/icons'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
+import { ReactIconButton } from '@composed-components/ReactIconButton'
 import { useDirectorForm } from '@hooks/useDirectorForm'
 import { useStore } from '@nanostores/react'
 import { $contextDirectorList, setDirectorListOnContext } from '@store/directors'
@@ -23,7 +25,7 @@ export const ReactDirectorsPage: FC<ReactDirectorsPageProps> = ({
   genderList
 }) => {
   const directorListInContext = useStore($contextDirectorList)
-  const { handleCreate, handleSearch, searchTerm } = useDirectorForm({
+  const { handleCreate, handleSearch, handleView, isLoading, searchTerm } = useDirectorForm({
     countryList,
     genderList
   })
@@ -33,6 +35,18 @@ export const ReactDirectorsPage: FC<ReactDirectorsPageProps> = ({
   const isSearching = useMemo(() => searchTerm !== null, [searchTerm])
 
   const memoizedDirectorTableConfig = useMemo(() => {
+    const optionsColumn = {
+      key: 'options',
+      render: (_singleDirector: DirectorWithCountriesModel) => (
+        <ReactIconButton
+          disabled={isLoading}
+          icon={<EyeOutlined />}
+          label={COMMON_LABELS.VIEW}
+          onClick={() => handleView(_singleDirector)}
+        />
+      ),
+      title: COMMON_LABELS.OPTIONS
+    }
     const filteredDataSource =
       searchTerm === null
         ? directorListInContext
@@ -41,10 +55,10 @@ export const ReactDirectorsPage: FC<ReactDirectorsPageProps> = ({
           )
 
     return {
-      columns: parsePersonColumns(columns, genderList),
+      columns: [...parsePersonColumns(columns, genderList), optionsColumn],
       dataSource: filteredDataSource
     }
-  }, [columns, directorListInContext, genderList, searchTerm])
+  }, [columns, directorListInContext, genderList, handleView, isLoading, searchTerm])
 
   return (
     <ReactComposedTable
