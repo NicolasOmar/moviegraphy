@@ -1,3 +1,14 @@
+# [1.17.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.16.0...v1.17.0) (2026-12-24)
+
+### Bug Fixes
+
+* centralizing error code handling, normalizing common prisma error codes ([151da82](https://github.com/NicolasOmar/moviegraphy/commit/151da82a24f46d52c81153aac249d2dcfb55152c))
+* merging several parser functions as helpers ([dec8390](https://github.com/NicolasOmar/moviegraphy/commit/dec839057ff0e97f35cac4a962177d940a935eb6))
+
+### Features
+
+* first iteration of director creation feature ([d8de989](https://github.com/NicolasOmar/moviegraphy/commit/d8de9895ad543bb3f260ae318b0b5ea4c1290e20))
+
 # [1.16.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.15.0...v1.16.0) (2026-12-22)
 
 ### Bug Fixes
