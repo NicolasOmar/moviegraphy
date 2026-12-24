@@ -17,13 +17,16 @@ import { publishNotification } from '@store/notifications'
 import {
   API_METHODS,
   API_URLS,
-  buildDeleteConfirmationMessage,
-  buildGenreDeleteConfirmationMessage,
   COMMON_ERROR_MESSAGES,
   GENRE_SUCCESS_MESSAGES,
   HTTP_STATUS
 } from '@ts/constants'
-import { fetchWithAuth, publishFormError } from '@ts/helpers'
+import {
+  buildDeleteConfirmationMessage,
+  buildGenreDeleteConfirmationMessage,
+  fetchWithAuth,
+  publishFormError
+} from '@ts/helpers'
 import { parseModelToFormData, parseResponseErrorToMessage } from '@ts/parsers'
 import { Form } from 'antd'
 import { useEffect, useState } from 'react'

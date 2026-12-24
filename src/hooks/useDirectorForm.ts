@@ -9,7 +9,7 @@ import {
 import { useStore } from '@nanostores/react'
 import { addDirectorToListContext } from '@store/directors'
 import { $globalLoading, setGlobalLoadingState } from '@store/loading'
-import { callFormModal } from '@store/modals'
+import { callFormModal, callViewModal } from '@store/modals'
 import { publishNotification } from '@store/notifications'
 import {
   API_METHODS,
@@ -32,7 +32,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 type DirectorFormHook = Pick<
   FormHookProps<DirectorWithCountriesModel>,
-  'handleCreate' | 'handleSearch' | 'isLoading' | 'searchTerm'
+  'handleCreate' | 'handleSearch' | 'handleView' | 'isLoading' | 'searchTerm'
 >
 
 interface ReactDirectorFormProps {
@@ -132,9 +132,37 @@ export const useDirectorForm = ({
   const handleSearch = (searchValue: string) =>
     setSearchValue(searchValue.length ? searchValue : null)
 
+  /** Fetches the director by id so the modal shows its stored data, not the row's */
+  const handleView = useCallback(async ({ id }: DirectorWithCountriesModel) => {
+    setGlobalLoadingState(true)
+
+    try {
+      const directorToViewResponse = await fetchWithAuth(`${API_URLS.DIRECTORS}/${id}`, {
+        method: API_METHODS.GET
+      })
+
+      if (directorToViewResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(directorToViewResponse)
+        publishNotification({ content: errorMessage, type: 'error' })
+        return
+      }
+
+      const directorToView = parseRecordDates(
+        await parseResponseMessageToEntity<DirectorWithCountriesModel>(directorToViewResponse)
+      )
+
+      callViewModal({ content: directorToView })
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+    } finally {
+      setGlobalLoadingState(false)
+    }
+  }, [])
+
   return {
     handleCreate,
     handleSearch,
+    handleView,
     isLoading: isSystemLoading,
     searchTerm: searchValue
   }

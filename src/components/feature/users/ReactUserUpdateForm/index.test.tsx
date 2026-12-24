@@ -1,7 +1,8 @@
 import { $globalNotifications } from '@store/notifications'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { API_URLS, buildUsernameTakenMessage } from '@ts/constants'
+import { API_URLS } from '@ts/constants'
+import { buildUsernameTakenMessage } from '@ts/helpers'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReactUserUpdateForm } from './index'

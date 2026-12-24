@@ -140,7 +140,7 @@ In case you have cloned the repo, it will show you the following folders:
 - `.github:` [Github Actions](https://github.com/features/actions/) files used to run post-merge commits like unit test coverage collection.
 - `.husky:` Dedicated to [Husky](https://typicode.github.io/husky/) configuration files.
 - `backend:` Used to wrap the system's gateway to its database through Prisma through REST.
-  - `api:` Location of all front-end endpoints that communicate with Prisma.
+  - `api:` Location of all backend functions that communicate with Prisma (the HTTP routes that call them live in `src/pages/api`).
   - `prisma:` Location of the Prisma implementation with its `models/entities`, seed scripts, and migrations to mirror the entity relationships in the database.
 - `configs:` Used to wrap all the configuration files related to local and third-party services (for a cleaner project organization).
 - `src:` Location of all used components, partially following Astro guidance:
@@ -150,7 +150,6 @@ In case you have cloned the repo, it will show you the following folders:
   - `islands:` Astro components used as reusable sections on any page.
   - `layouts:` User interfaces used to wrap the Astro pages in a common structure.
   - `pages:` Astro-specific pages that also work as routes.
-  - `store:` Global-level data handling using nanostructures to handle common data through Astro and React components.
 - `store:` Global-level data handling using nanostructures to handle common data through Astro and React components.
 - `ts`: Location of shared pieces of reusable code such as functions and TypeScript types
 

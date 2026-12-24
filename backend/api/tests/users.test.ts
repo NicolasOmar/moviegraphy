@@ -1,5 +1,6 @@
 import { HttpError } from '@ts-types/api'
-import { buildUsernameTakenMessage, HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
+import { HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
+import { buildUsernameTakenMessage } from '@ts/helpers'
 import { sessionMocks, userMocks } from '@ts/mocks'
 import { compareHashed, hashString } from '@ts/tokens'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
