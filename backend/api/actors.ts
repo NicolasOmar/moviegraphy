@@ -14,7 +14,6 @@ import {
   PRISMA_ERROR_CODES
 } from '@ts/constants'
 import {
-  getPrismaErrorCode,
   parseApiErrorToHttpError,
   parseCountriesToRelations,
   parseRecordCountries
@@ -22,28 +21,11 @@ import {
 
 import prismaInstance from '../prisma'
 
-/** Maps Prisma errors to the HTTP errors an actor write should return
- *
- * - `P2025` (missing or foreign actor) becomes a 404
- * - `P2002` (name/lastName taken by a concurrent write) gets the duplicated name error
- * - `P2003` (unknown country id) becomes a 400
- */
-const parseActorWriteError = (_error: unknown, _apiPath: string): HttpError => {
-  const errorCode = getPrismaErrorCode(_error)
-
-  if (errorCode === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
-    return new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
-  }
-
-  if (errorCode === PRISMA_ERROR_CODES.UNIQUE_VIOLATION) {
-    return new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
-  }
-
-  if (errorCode === PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION) {
-    return new HttpError(HTTP_STATUS.BAD_REQUEST, ACTOR_ERROR_MESSAGES.INVALID_RELATIONS)
-  }
-
-  return parseApiErrorToHttpError(_error, _apiPath)
+/** Actor specific messages for the Prisma errors of an actor write */
+const ACTOR_WRITE_ERRORS = {
+  [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: ACTOR_ERROR_MESSAGES.INVALID_RELATIONS,
+  [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: ACTOR_ERROR_MESSAGES.NOT_FOUND,
+  [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED
 }
 
 /** `[CREATE]` function for actors
@@ -72,7 +54,7 @@ export const createActor: CreateOrUpdateOne<
     })
 
     if (isActorNameAlreadyUsed) {
-      throw new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
+      throw new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
     const createdActor = await prismaInstance.actors.create({
@@ -86,7 +68,7 @@ export const createActor: CreateOrUpdateOne<
 
     return parseRecordCountries(createdActor)
   } catch (_createActorError) {
-    throw parseActorWriteError(_createActorError, '[POST /api/actors]')
+    throw parseApiErrorToHttpError(_createActorError, '[POST /api/actors]', ACTOR_WRITE_ERRORS)
   }
 }
 
@@ -161,7 +143,7 @@ export const updateActor: CreateOrUpdateOne<
     })
 
     if (actorWithSameName && actorWithSameName.id !== actorId) {
-      throw new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
+      throw new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
     const [, updatedActor] = await prismaInstance.$transaction([
@@ -180,7 +162,7 @@ export const updateActor: CreateOrUpdateOne<
 
     return parseRecordCountries(updatedActor)
   } catch (_updateActorError) {
-    throw parseActorWriteError(_updateActorError, '[PATCH /api/actors]')
+    throw parseApiErrorToHttpError(_updateActorError, '[PATCH /api/actors]', ACTOR_WRITE_ERRORS)
   }
 }
 
@@ -201,10 +183,8 @@ export const deleteActor: DeleteOne<{ actorId: string; loggedUserId: string }> =
 
     return true
   } catch (_deleteActorError) {
-    if (getPrismaErrorCode(_deleteActorError) === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
-      throw new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
-    }
-
-    throw parseApiErrorToHttpError(_deleteActorError, '[DELETE /api/actors]')
+    throw parseApiErrorToHttpError(_deleteActorError, '[DELETE /api/actors]', {
+      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: ACTOR_ERROR_MESSAGES.NOT_FOUND
+    })
   }
 }

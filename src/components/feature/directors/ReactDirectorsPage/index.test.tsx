@@ -193,7 +193,7 @@ describe('ReactDirectorsPage', () => {
 
     resolveCreate(
       new Response(JSON.stringify({ message: 'Name already used' }), {
-        status: 500
+        status: 409
       })
     )
 

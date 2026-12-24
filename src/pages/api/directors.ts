@@ -10,8 +10,8 @@ import { HTTP_STATUS } from '@ts/constants'
 import {
   parseHttpErrorToResponse,
   parseMessageToResponse,
-  parseRequestToModel,
-  parseValueToIsoDate
+  parseRawDateToIsoDate,
+  parseRequestToModel
 } from '@ts/parsers'
 import { v6 } from 'uuid'
 
@@ -27,8 +27,8 @@ export const POST: APIRoute = async ({ locals, request }) => {
   try {
     const directorCreated = await createDirector({
       ...newDirectorModel,
-      bornDate: parseValueToIsoDate(newDirectorModel.bornDate),
-      deadDate: newDirectorModel.deadDate ? parseValueToIsoDate(newDirectorModel.deadDate) : null,
+      bornDate: parseRawDateToIsoDate(newDirectorModel.bornDate),
+      deadDate: newDirectorModel.deadDate ? parseRawDateToIsoDate(newDirectorModel.deadDate) : null,
       id: v6(),
       loggedUserId: (locals as CustomAstroLocals).loggedUserId
     })

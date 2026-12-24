@@ -8,7 +8,6 @@ import {
   PRISMA_ERROR_CODES
 } from '@ts/constants'
 import {
-  getPrismaErrorCode,
   parseApiErrorToHttpError,
   parseCountriesToRelations,
   parseRecordCountries
@@ -16,26 +15,10 @@ import {
 
 import prismaInstance from '../prisma'
 
-/** Maps Prisma errors to the HTTP errors a director write should return
- *
- * - `P2002` (name/lastName taken by a concurrent create) gets the duplicated name error
- * - `P2003` (unknown country or gender id) becomes a 400
- */
-const parseDirectorWriteError = (_error: unknown, _apiPath: string): HttpError => {
-  const errorCode = getPrismaErrorCode(_error)
-
-  if (errorCode === PRISMA_ERROR_CODES.UNIQUE_VIOLATION) {
-    return new HttpError(
-      HTTP_STATUS.INTERNAL_SERVER_ERROR,
-      DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED
-    )
-  }
-
-  if (errorCode === PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION) {
-    return new HttpError(HTTP_STATUS.BAD_REQUEST, DIRECTOR_ERROR_MESSAGES.INVALID_RELATIONS)
-  }
-
-  return parseApiErrorToHttpError(_error, _apiPath)
+/** Director specific messages for the Prisma errors of a director write */
+const DIRECTOR_WRITE_ERRORS = {
+  [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: DIRECTOR_ERROR_MESSAGES.INVALID_RELATIONS,
+  [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED
 }
 
 /** `[CREATE]` function for directors
@@ -64,10 +47,7 @@ export const createDirector: CreateOrUpdateOne<
     })
 
     if (isDirectorNameAlreadyUsed) {
-      throw new HttpError(
-        HTTP_STATUS.INTERNAL_SERVER_ERROR,
-        DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED
-      )
+      throw new HttpError(HTTP_STATUS.CONFLICT, DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
     const createdDirector = await prismaInstance.directors.create({
@@ -81,7 +61,11 @@ export const createDirector: CreateOrUpdateOne<
 
     return parseRecordCountries(createdDirector)
   } catch (_createDirectorError) {
-    throw parseDirectorWriteError(_createDirectorError, '[POST /api/directors]')
+    throw parseApiErrorToHttpError(
+      _createDirectorError,
+      '[POST /api/directors]',
+      DIRECTOR_WRITE_ERRORS
+    )
   }
 }
 

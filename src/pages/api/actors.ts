@@ -12,8 +12,8 @@ import { HTTP_STATUS } from '@ts/constants'
 import {
   parseHttpErrorToResponse,
   parseMessageToResponse,
-  parseRequestToModel,
-  parseValueToIsoDate
+  parseRawDateToIsoDate,
+  parseRequestToModel
 } from '@ts/parsers'
 import { v6 } from 'uuid'
 
@@ -29,8 +29,8 @@ export const POST: APIRoute = async ({ locals, request }) => {
   try {
     const actorCreated = await createActor({
       ...newActorModel,
-      bornDate: parseValueToIsoDate(newActorModel.bornDate),
-      deadDate: newActorModel.deadDate ? parseValueToIsoDate(newActorModel.deadDate) : null,
+      bornDate: parseRawDateToIsoDate(newActorModel.bornDate),
+      deadDate: newActorModel.deadDate ? parseRawDateToIsoDate(newActorModel.deadDate) : null,
       id: v6(),
       loggedUserId: (locals as CustomAstroLocals).loggedUserId
     })
@@ -53,8 +53,10 @@ export const PATCH: APIRoute = async ({ locals, request }) => {
   try {
     const actorUpdated = await updateActor({
       ...updatedActorModel,
-      bornDate: parseValueToIsoDate(updatedActorModel.bornDate),
-      deadDate: updatedActorModel.deadDate ? parseValueToIsoDate(updatedActorModel.deadDate) : null,
+      bornDate: parseRawDateToIsoDate(updatedActorModel.bornDate),
+      deadDate: updatedActorModel.deadDate
+        ? parseRawDateToIsoDate(updatedActorModel.deadDate)
+        : null,
       loggedUserId: (locals as CustomAstroLocals).loggedUserId
     })
 

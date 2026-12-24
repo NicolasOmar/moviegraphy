@@ -116,7 +116,7 @@ describe('createActor', () => {
     )
   })
 
-  it('rejects with a 500 HttpError and never creates when the name/lastName combination is already taken', async () => {
+  it('rejects with a 409 HttpError and never creates when the name/lastName combination is already taken', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const [actor] = actorMocks
     mockedPrisma.actors.findUnique.mockResolvedValue(actor)
@@ -132,7 +132,7 @@ describe('createActor', () => {
         loggedUserId: actor.userId,
         name: actor.name
       })
-    ).rejects.toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'Name already used'))
+    ).rejects.toEqual(new HttpError(HTTP_STATUS.CONFLICT, 'Name already used'))
     expect(mockedPrisma.actors.create).not.toHaveBeenCalled()
   })
 
@@ -317,12 +317,12 @@ describe('updateActor', () => {
     )
   })
 
-  it('rejects with a 500 HttpError and never writes when another actor uses the name/lastName', async () => {
+  it('rejects with a 409 HttpError and never writes when another actor uses the name/lastName', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mockedPrisma.actors.findUnique.mockResolvedValue(actorMocks[1])
 
     await expect(updateActor(buildInput())).rejects.toEqual(
-      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
+      new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     )
     expect(mockedPrisma.$transaction).not.toHaveBeenCalled()
   })
@@ -396,10 +396,7 @@ describe('actor write P2002 mapping', () => {
     loggedUserId: actor.userId,
     name: actor.name
   }
-  const nameUsedError = new HttpError(
-    HTTP_STATUS.INTERNAL_SERVER_ERROR,
-    ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED
-  )
+  const nameUsedError = new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
 
   it('createActor returns the duplicated name error', async () => {
     mockedPrisma.actors.findUnique.mockResolvedValue(null)

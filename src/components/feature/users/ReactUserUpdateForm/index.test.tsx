@@ -1,7 +1,7 @@
 import { $globalNotifications } from '@store/notifications'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { API_URLS } from '@ts/constants'
+import { API_URLS, buildUsernameTakenMessage } from '@ts/constants'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReactUserUpdateForm } from './index'
@@ -48,8 +48,8 @@ describe('ReactUserUpdateForm', () => {
   it('shows an error message and keeps the form filled when the update fails', async () => {
     const user = userEvent.setup()
     vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify({ message: "Username 'trinity' is already taken" }), {
-        status: 400
+      new Response(JSON.stringify({ message: buildUsernameTakenMessage('trinity') }), {
+        status: 409
       })
     )
     render(<ReactUserUpdateForm />)
@@ -59,7 +59,7 @@ describe('ReactUserUpdateForm', () => {
 
     await waitFor(() =>
       expect($globalNotifications.get()).toEqual({
-        content: "Username 'trinity' is already taken",
+        content: buildUsernameTakenMessage('trinity'),
         type: 'error'
       })
     )

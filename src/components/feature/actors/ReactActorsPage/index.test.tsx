@@ -538,7 +538,7 @@ describe('ReactActorsPage', () => {
           )
         )
         .mockResolvedValueOnce(
-          new Response(JSON.stringify({ message: 'Name already used' }), { status: 500 })
+          new Response(JSON.stringify({ message: 'Name already used' }), { status: 409 })
         )
         .mockResolvedValueOnce(new Response(JSON.stringify({ message: true }), { status: 200 }))
       renderActorsPage(actorMocks)
@@ -566,7 +566,7 @@ describe('ReactActorsPage', () => {
       const user = userEvent.setup()
       vi.mocked(fetch)
         .mockResolvedValueOnce(
-          new Response(JSON.stringify({ message: 'Name already used' }), { status: 500 })
+          new Response(JSON.stringify({ message: 'Name already used' }), { status: 409 })
         )
         .mockResolvedValueOnce(new Response(JSON.stringify({ message: true }), { status: 200 }))
       renderActorsPage(actorMocks)

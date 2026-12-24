@@ -37,7 +37,7 @@ describe('createDirector', () => {
     }
   }
   const nameUsedError = new HttpError(
-    HTTP_STATUS.INTERNAL_SERVER_ERROR,
+    HTTP_STATUS.CONFLICT,
     DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED
   )
 

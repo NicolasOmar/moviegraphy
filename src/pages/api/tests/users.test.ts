@@ -2,7 +2,12 @@ import type { APIContext } from 'astro'
 
 import { createUser, updateUser } from '@api/users'
 import { HttpError } from '@ts-types/api'
-import { HTTP_STATUS, SESSION_COOKIE_NAME, USER_ERROR_MESSAGES } from '@ts/constants'
+import {
+  buildUsernameTakenMessage,
+  HTTP_STATUS,
+  SESSION_COOKIE_NAME,
+  USER_ERROR_MESSAGES
+} from '@ts/constants'
 import { userMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -164,18 +169,18 @@ describe('PATCH', () => {
     expect(await response.json()).toEqual({ message: true })
   })
 
-  it('returns 400 with the data layer message when the username is already taken', async () => {
+  it('returns 409 with the data layer message when the username is already taken', async () => {
     const [user] = userMocks
     mockedUpdateUser.mockRejectedValue(
-      new HttpError(HTTP_STATUS.BAD_REQUEST, `Username '${user.username}' is already taken`)
+      new HttpError(HTTP_STATUS.CONFLICT, buildUsernameTakenMessage(user.username))
     )
     const context = buildContext(buildPatchFormData(), 'PATCH')
 
     const response = await PATCH(context)
 
-    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+    expect(response.status).toBe(HTTP_STATUS.CONFLICT)
     expect(await response.json()).toEqual({
-      message: `Username '${user.username}' is already taken`
+      message: buildUsernameTakenMessage(user.username)
     })
   })
 

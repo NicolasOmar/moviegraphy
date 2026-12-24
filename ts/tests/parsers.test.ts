@@ -1,11 +1,15 @@
 import { HttpError } from '@ts-types/api'
-import { HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
+import {
+  HTTP_STATUS,
+  PRISMA_ERROR_CODES,
+  PRISMA_ERROR_MESSAGES,
+  USER_ERROR_MESSAGES
+} from '@ts/constants'
 import dayjs from 'dayjs'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { countryMocks, genreMocks, movieMocks } from '../mocks'
 import {
-  getPrismaErrorCode,
   parseApiErrorToHttpError,
   parseCountriesToRelations,
   parseFormDataToModel,
@@ -16,12 +20,12 @@ import {
   parseNamesToText,
   parsePersonColumns,
   parsePickedDates,
+  parseRawDateToIsoDate,
   parseRecordCountries,
   parseRecordDates,
   parseRecordsToOptions,
   parseRequestToModel,
-  parseResponseErrorToMessage,
-  parseValueToIsoDate
+  parseResponseErrorToMessage
 } from '../parsers'
 
 describe('parseModelToFormData', () => {
@@ -89,19 +93,6 @@ describe('parseIdStringToArray dedupe', () => {
   })
 })
 
-describe('getPrismaErrorCode', () => {
-  it('returns the string code of an error-like value', () => {
-    expect(getPrismaErrorCode({ code: 'P2025' })).toBe('P2025')
-  })
-
-  it.each([[null], [undefined], ['P2025'], [{}], [{ code: 2025 }]])(
-    'returns undefined for %j',
-    value => {
-      expect(getPrismaErrorCode(value)).toBeUndefined()
-    }
-  )
-})
-
 describe('parseNamesToText', () => {
   it('joins the country names with a comma and a space', () => {
     expect(parseNamesToText(countryMocks)).toBe(countryMocks.map(({ name }) => name).join(', '))
@@ -109,6 +100,10 @@ describe('parseNamesToText', () => {
 
   it('joins genre names the same way', () => {
     expect(parseNamesToText(genreMocks)).toBe(genreMocks.map(({ name }) => name).join(', '))
+  })
+
+  it('joins the names with a custom separator', () => {
+    expect(parseNamesToText([{ name: 'Drama' }, { name: 'Action' }], ' / ')).toBe('Drama / Action')
   })
 
   it('returns an empty string for undefined or empty lists', () => {
@@ -161,33 +156,84 @@ describe('parseMessageToResponse', () => {
 })
 
 describe('parseApiErrorToHttpError', () => {
-  it('logs the error under the given api path and returns it unchanged when it is already an HttpError', () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const originalError = new HttpError(HTTP_STATUS.CONFLICT, USER_ERROR_MESSAGES.DUPLICATE_EMAIL)
+  const apiPath = '[POST /api/test]'
 
-    const result = parseApiErrorToHttpError(originalError, '[POST /api/users]')
-
-    expect(result).toBe(originalError)
-    expect(consoleErrorSpy).toHaveBeenCalledWith('[POST /api/users]', { error: originalError })
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
   })
 
-  it('wraps an Error instance into a 500 HttpError carrying its message', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const originalError = new Error('unique constraint failed')
+  const defaults = [
+    [
+      PRISMA_ERROR_CODES.RECORD_NOT_FOUND,
+      HTTP_STATUS.NOT_FOUND,
+      PRISMA_ERROR_MESSAGES.RECORD_NOT_FOUND
+    ],
+    [
+      PRISMA_ERROR_CODES.UNIQUE_VIOLATION,
+      HTTP_STATUS.CONFLICT,
+      PRISMA_ERROR_MESSAGES.DUPLICATE_RECORD
+    ],
+    [
+      PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION,
+      HTTP_STATUS.BAD_REQUEST,
+      PRISMA_ERROR_MESSAGES.INVALID_RELATIONS
+    ]
+  ] as const
 
-    const result = parseApiErrorToHttpError(originalError, '[POST /api/movies]')
+  it.each(defaults)('maps %s to its default status and message', (code, status, message) => {
+    expect(parseApiErrorToHttpError({ code }, apiPath)).toEqual(new HttpError(status, message))
+  })
 
-    expect(result).toEqual(
-      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'unique constraint failed')
+  it.each(defaults)('keeps the default status of %s with a string override', (code, status) => {
+    expect(parseApiErrorToHttpError({ code }, apiPath, { [code]: 'custom' })).toEqual(
+      new HttpError(status, 'custom')
     )
   })
 
-  it('wraps a non-Error value into a 500 HttpError with the stringified value', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  it('replaces status and message with an object override', () => {
+    const result = parseApiErrorToHttpError({ code: 'P2025' }, apiPath, {
+      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: {
+        message: 'custom',
+        status: HTTP_STATUS.BAD_REQUEST
+      }
+    })
 
-    const result = parseApiErrorToHttpError('connection refused', '[GET /api/genres]')
+    expect(result).toEqual(new HttpError(HTTP_STATUS.BAD_REQUEST, 'custom'))
+  })
 
-    expect(result).toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'connection refused'))
+  it('ignores the overrides of other codes', () => {
+    const result = parseApiErrorToHttpError({ code: 'P2003' }, apiPath, {
+      [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: 'custom'
+    })
+
+    expect(result).toEqual(
+      new HttpError(HTTP_STATUS.BAD_REQUEST, PRISMA_ERROR_MESSAGES.INVALID_RELATIONS)
+    )
+  })
+
+  it('returns an HttpError unchanged', () => {
+    const originalError = new HttpError(HTTP_STATUS.CONFLICT, USER_ERROR_MESSAGES.DUPLICATE_EMAIL)
+
+    expect(parseApiErrorToHttpError(originalError, apiPath)).toBe(originalError)
+  })
+
+  it.each([
+    ['an unknown Error', new Error('db down'), 'db down'],
+    ['an unhandled Prisma code', Object.assign(new Error('timeout'), { code: 'P2024' }), 'timeout'],
+    ['a non-Error value', 'connection refused', 'connection refused'],
+    ['null', null, 'null']
+  ])('turns %s into a 500 carrying its message', (_case, error, message) => {
+    expect(parseApiErrorToHttpError(error, apiPath)).toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, message)
+    )
+  })
+
+  it('consoles the error with its api path', () => {
+    const error = new Error('db down')
+
+    parseApiErrorToHttpError(error, apiPath)
+
+    expect(console.error).toHaveBeenCalledWith(apiPath, { error })
   })
 })
 
@@ -209,17 +255,17 @@ describe('parseHttpErrorToResponse', () => {
   })
 })
 
-describe('parseValueToIsoDate', () => {
+describe('parseRawDateToIsoDate', () => {
   it('rebuilds a Date instance through an ISO round-trip', () => {
     const original = new Date('2024-01-15T10:30:00.000Z')
 
-    const result = parseValueToIsoDate(original)
+    const result = parseRawDateToIsoDate(original)
 
     expect(result.toISOString()).toBe(original.toISOString())
   })
 
   it('parses a date string into a Date matching its ISO representation', () => {
-    const result = parseValueToIsoDate('2024-01-15')
+    const result = parseRawDateToIsoDate('2024-01-15')
 
     expect(result.toISOString()).toBe(new Date('2024-01-15').toISOString())
   })
@@ -227,7 +273,7 @@ describe('parseValueToIsoDate', () => {
   it('parses a timestamp number into a Date matching its ISO representation', () => {
     const timestamp = 1705315800000
 
-    const result = parseValueToIsoDate(timestamp)
+    const result = parseRawDateToIsoDate(timestamp)
 
     expect(result.toISOString()).toBe(new Date(timestamp).toISOString())
   })

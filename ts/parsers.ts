@@ -1,23 +1,43 @@
 import type { Dayjs } from 'dayjs'
 
-import { HTTP_STATUS, USER_ERROR_MESSAGES } from './constants'
-import { HttpError } from './types/api'
+import {
+  HTTP_STATUS,
+  PRISMA_ERROR_CODES,
+  PRISMA_ERROR_MESSAGES,
+  USER_ERROR_MESSAGES
+} from './constants'
+import { HttpError, type PrismaErrorOverrides, type PrismaErrorResponse } from './types/api'
 
-/** Converts a raw data object into a FormData for API consumption
+const PRISMA_ERROR_RESPONSES: Record<PRISMA_ERROR_CODES, PrismaErrorResponse> = {
+  [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: {
+    message: PRISMA_ERROR_MESSAGES.INVALID_RELATIONS,
+    status: HTTP_STATUS.BAD_REQUEST
+  },
+  [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: {
+    message: PRISMA_ERROR_MESSAGES.RECORD_NOT_FOUND,
+    status: HTTP_STATUS.NOT_FOUND
+  },
+  [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: {
+    message: PRISMA_ERROR_MESSAGES.DUPLICATE_RECORD,
+    status: HTTP_STATUS.CONFLICT
+  }
+}
+
+/** Converts a user-defined data object (in shape of a `Prisma` model) into a `FormData` for API consumption
  *
- * @param _rawFormData - A generic data object which shape is provided by the user
+ * @param _rawFormData - A user-defined data object
  * @returns A `FormData` object fo be sended from the React component to the `/pages/api` routes and be handled
  */
 export const parseModelToFormData = <UserDefinedModel extends object>(
   _rawFormData: UserDefinedModel
 ): FormData => {
-  const _formData = new FormData()
+  const newFormData = new FormData()
 
   ;(Object.keys(_rawFormData) as Array<keyof UserDefinedModel>).forEach(key =>
-    _formData.append(String(key), String(_rawFormData[key]))
+    newFormData.append(String(key), String(_rawFormData[key]))
   )
 
-  return _formData
+  return newFormData
 }
 
 /** Sort of inverted `parseModelToFormData` method. Used to parse a `FormData`
@@ -75,17 +95,6 @@ export const parseIdStringToArray = (
     ).filter(Boolean)
   )
 ]
-
-/** Reads the Prisma error code (like `P2025`) from an unknown thrown value
- *
- * @param _error - The error to inspect
- * @returns The error's `code` if it has a string one, `undefined` otherwise
- */
-export const getPrismaErrorCode = (_error: unknown): string | undefined => {
-  const errorCode = (_error as null | { code?: unknown })?.code
-
-  return typeof errorCode === 'string' ? errorCode : undefined
-}
 
 /** Extract Response's success message from the `/pages/api` request and
  * displays it as a user-defined entity (which is `object` by default)
@@ -145,23 +154,42 @@ export const parseHttpErrorToResponse = (_error: unknown): Response => {
   return parseMessageToResponse(USER_ERROR_MESSAGES.UNEXPECTED, HTTP_STATUS.INTERNAL_SERVER_ERROR)
 }
 
-/** Parses an error related to `Prisma` handling into an `HttpError` to be handled by
- * the `/pages/api` handlers
+/** Turns any error thrown at the `backend/api` level into the `HttpError` that the
+ * `/pages/api` handlers respond with
  *
- * - Consoles the error at the `backend/api` level
- * - If the `_error` is an instance of `Error`. It return its `message` property
- * - Else, the `_error` is stringified and returned as the message
- * - Then, it returns the parsed message with a `INTERNAL_SERVER_ERROR` HTTP code
+ * - Consoles the error
+ * - An `HttpError` is returned as received
+ * - A known Prisma code (`PRISMA_ERROR_CODES`) gets its default status and message, unless overridden
+ * - Anything else becomes a `INTERNAL_SERVER_ERROR` carrying the error's message (or its stringified value)
  *
  * @param _error - The error to be handled
  * @param _apiPath - A string path to trace, locate and debug the issue at the `backend/api` level
+ * @param _overrides - Entity specific messages (and optionally statuses) per Prisma code
  * @returns An `HttpError` object to be handled by `/pages/api` responses
  */
-export const parseApiErrorToHttpError = (_error: unknown, _apiPath: string): HttpError => {
+export const parseApiErrorToHttpError = (
+  _error: unknown,
+  _apiPath: string,
+  _overrides: PrismaErrorOverrides = {}
+): HttpError => {
   console.error(_apiPath, { error: _error })
 
   if (_error instanceof HttpError) {
     return _error
+  }
+
+  const findedPrismaErrorCode = Object.values(PRISMA_ERROR_CODES).find(
+    _code => _code === (_error as null | { code?: unknown })?.code
+  )
+
+  if (findedPrismaErrorCode) {
+    const findedOverride = _overrides[findedPrismaErrorCode]
+    const { message, status } = {
+      ...PRISMA_ERROR_RESPONSES[findedPrismaErrorCode],
+      ...(typeof findedOverride === 'string' ? { message: findedOverride } : findedOverride)
+    }
+
+    return new HttpError(status, message)
   }
 
   const errorMessage = _error instanceof Error ? _error.message : String(_error)
@@ -177,7 +205,7 @@ export const parseApiErrorToHttpError = (_error: unknown, _apiPath: string): Htt
  * @param _rawDate - Date to be parsed from a string, number or a Date
  * @returns An ISO-formatted Date object
  */
-export const parseValueToIsoDate = (_rawDate: Date | number | string): Date => {
+export const parseRawDateToIsoDate = (_rawDate: Date | number | string): Date => {
   const dateIsoString =
     _rawDate instanceof Date ? _rawDate.toISOString() : new Date(_rawDate).toISOString()
 
@@ -187,10 +215,13 @@ export const parseValueToIsoDate = (_rawDate: Date | number | string): Date => {
 /** Joins the names of a record's related entities (countries, genres...) for a table cell
  *
  * @param _namedRecords - Related records that carry a `name`
+ * @param _separator - `_namedRecords` separator to return the individual ones. Is a comma followed by a space (`, `) by default
  * @returns Comma-separated names, empty when there are none
  */
-export const parseNamesToText = (_namedRecords?: Array<{ name: string }>): string =>
-  _namedRecords?.map(({ name }) => name).join(', ') ?? ''
+export const parseNamesToText = (
+  _namedRecords?: Array<{ name: string }>,
+  _separator: string = ', '
+): string => _namedRecords?.map(({ name }) => name).join(_separator) ?? ''
 
 /** Builds the nested `create` records that link a new or updated entity to its countries
  *
@@ -275,7 +306,10 @@ export const parsePersonColumns = <Column extends { dataIndex?: unknown }>(
             _date ? new Date(_date).toLocaleDateString() : ''
         }
       case 'countries':
-        return { ..._column, render: parseNamesToText }
+        return {
+          ..._column,
+          render: (_records?: Array<{ name: string }>) => parseNamesToText(_records)
+        }
       case 'genderId':
         return {
           ..._column,

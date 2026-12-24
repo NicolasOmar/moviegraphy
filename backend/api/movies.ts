@@ -10,7 +10,6 @@ import {
 } from '@ts-types/api'
 import { HTTP_STATUS, MOVIE_ERROR_MESSAGES, PRISMA_ERROR_CODES } from '@ts/constants'
 import {
-  getPrismaErrorCode,
   parseApiErrorToHttpError,
   parseCountriesToRelations,
   parseIdStringToArray
@@ -61,23 +60,10 @@ const assertGenresOwnedByUser = async (_genreIds: string[], _loggedUserId: strin
   }
 }
 
-/** Maps Prisma errors to the HTTP errors a movie write should return
- *
- * - `P2025` (missing or foreign movie) becomes a 404
- * - `P2003` (unknown country/genre id) becomes a 400
- */
-const parseMovieWriteError = (_error: unknown, _apiPath: string): HttpError => {
-  const errorCode = getPrismaErrorCode(_error)
-
-  if (errorCode === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
-    return new HttpError(HTTP_STATUS.NOT_FOUND, MOVIE_ERROR_MESSAGES.NOT_FOUND)
-  }
-
-  if (errorCode === PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION) {
-    return new HttpError(HTTP_STATUS.BAD_REQUEST, MOVIE_ERROR_MESSAGES.INVALID_RELATIONS)
-  }
-
-  return parseApiErrorToHttpError(_error, _apiPath)
+/** Movie specific messages for the Prisma errors of a movie write */
+const MOVIE_WRITE_ERRORS = {
+  [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: MOVIE_ERROR_MESSAGES.INVALID_RELATIONS,
+  [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: MOVIE_ERROR_MESSAGES.NOT_FOUND
 }
 
 /** `[GET]` function for registered movies, including their related countries and genres
@@ -155,7 +141,7 @@ export const createMovie: CreateOrUpdateOne<
 
     return flattenMovieRelations(createdMovie)
   } catch (_createMovieError) {
-    throw parseMovieWriteError(_createMovieError, '[POST /api/movies]')
+    throw parseApiErrorToHttpError(_createMovieError, '[POST /api/movies]', MOVIE_WRITE_ERRORS)
   }
 }
 
@@ -198,7 +184,7 @@ export const updateMovie: CreateOrUpdateOne<
 
     return flattenMovieRelations(updatedMovie)
   } catch (_updateMovieError) {
-    throw parseMovieWriteError(_updateMovieError, '[PATCH /api/movies]')
+    throw parseApiErrorToHttpError(_updateMovieError, '[PATCH /api/movies]', MOVIE_WRITE_ERRORS)
   }
 }
 
@@ -219,10 +205,8 @@ export const deleteMovie: DeleteOne<{ loggedUserId: string; movieId: string }> =
 
     return true
   } catch (_deleteMovieError) {
-    if (getPrismaErrorCode(_deleteMovieError) === PRISMA_ERROR_CODES.RECORD_NOT_FOUND) {
-      throw new HttpError(HTTP_STATUS.NOT_FOUND, MOVIE_ERROR_MESSAGES.NOT_FOUND)
-    }
-
-    throw parseApiErrorToHttpError(_deleteMovieError, '[DELETE /api/movies]')
+    throw parseApiErrorToHttpError(_deleteMovieError, '[DELETE /api/movies]', {
+      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: MOVIE_ERROR_MESSAGES.NOT_FOUND
+    })
   }
 }

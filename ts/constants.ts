@@ -53,6 +53,13 @@ export enum PRISMA_ERROR_CODES {
   UNIQUE_VIOLATION = 'P2002'
 }
 
+/** Messages used for a Prisma error when the caller does not provide its own */
+export enum PRISMA_ERROR_MESSAGES {
+  DUPLICATE_RECORD = 'A record with these values already exists',
+  INVALID_RELATIONS = 'One or more related records do not exist',
+  RECORD_NOT_FOUND = 'Record not found'
+}
+
 /** Builds the confirmation message shown before deleting an entity
  *
  * @param _entityType - Type of the entity about to be deleted, as shown to the user
@@ -75,6 +82,14 @@ export const buildGenreDeleteConfirmationMessage = (
   _moviesAmount: number
 ): string =>
   `The genre '${_genreName}' has ${_moviesAmount} movies registered, are you sure you want to delete the genre anyways?`
+
+/** Builds the error message returned when a username belongs to another user
+ *
+ * @param _username - Username that is already registered
+ * @returns The error message to display to the user
+ */
+export const buildUsernameTakenMessage = (_username: string): string =>
+  `Username '${_username}' is already taken`
 
 export enum PAGE_URL {
   ACTORS = '/actors',
