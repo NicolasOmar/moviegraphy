@@ -4,10 +4,16 @@ import type { FormHookProps } from '@ts/types/forms'
 
 import {
   directorFormInputs,
-  directorFormTitle
+  directorFormTitle,
+  directorUpdateFormTitle
 } from '@feature-components/directors/ReactDirectorsPage/configs'
 import { useStore } from '@nanostores/react'
-import { addDirectorToListContext } from '@store/directors'
+import {
+  $contextSelectedDirector,
+  addDirectorToListContext,
+  updateDirectorOnListContext,
+  updateSelectedDirectorOnContext
+} from '@store/directors'
 import { $globalLoading, setGlobalLoadingState } from '@store/loading'
 import { callFormModal, callViewModal } from '@store/modals'
 import { publishNotification } from '@store/notifications'
@@ -28,11 +34,12 @@ import {
   parseResponseMessageToEntity
 } from '@ts/parsers'
 import { Form } from 'antd'
+import dayjs from 'dayjs'
 import { useCallback, useMemo, useState } from 'react'
 
 type DirectorFormHook = Pick<
   FormHookProps<DirectorWithCountriesModel>,
-  'handleCreate' | 'handleSearch' | 'handleView' | 'isLoading' | 'searchTerm'
+  'handleCreate' | 'handleSearch' | 'handleUpdate' | 'handleView' | 'isLoading' | 'searchTerm'
 >
 
 interface ReactDirectorFormProps {
@@ -77,19 +84,24 @@ export const useDirectorForm = ({
 
   const handleCancel = useCallback(() => {
     directorForm.resetFields()
+    updateSelectedDirectorOnContext(null)
   }, [directorForm])
 
   const handleDirectorSubmit = async (_directorToSubmit: DirectorFormValues): Promise<boolean> => {
     setGlobalLoadingState(true)
 
     try {
+      const directorInContext = $contextSelectedDirector.get()
+      const isInCreateMode = directorInContext === null
+
       const directorFormData = parseModelToFormData({
         ..._directorToSubmit,
-        ...parsePickedDates(_directorToSubmit.bornDate, _directorToSubmit.deadDate)
+        ...parsePickedDates(_directorToSubmit.bornDate, _directorToSubmit.deadDate),
+        ...(isInCreateMode ? {} : { id: directorInContext.id })
       })
       const directorSubmitResponse = await fetchWithAuth(API_URLS.DIRECTORS, {
         body: directorFormData,
-        method: API_METHODS.POST
+        method: isInCreateMode ? API_METHODS.POST : API_METHODS.PATCH
       })
 
       if (directorSubmitResponse.status !== HTTP_STATUS.OK) {
@@ -98,13 +110,19 @@ export const useDirectorForm = ({
         return false
       }
 
-      const createdDirector = parseRecordDates(
+      const submittedDirector = parseRecordDates(
         await parseResponseMessageToEntity<DirectorWithCountriesModel>(directorSubmitResponse)
       )
 
       handleCancel()
-      addDirectorToListContext(createdDirector)
-      publishNotification({ content: DIRECTOR_SUCCESS_MESSAGES.CREATE, type: 'success' })
+
+      if (isInCreateMode) {
+        addDirectorToListContext(submittedDirector)
+        publishNotification({ content: DIRECTOR_SUCCESS_MESSAGES.CREATE, type: 'success' })
+      } else {
+        updateDirectorOnListContext(submittedDirector)
+        publishNotification({ content: DIRECTOR_SUCCESS_MESSAGES.UPDATE, type: 'success' })
+      }
 
       return true
     } catch {
@@ -115,18 +133,62 @@ export const useDirectorForm = ({
     }
   }
 
-  const handleCreate = () => {
+  const invokeDirectorForm = (_formTitle: string = directorFormTitle) => {
     callFormModal({
       form: {
         formInputs: memoizedFormInputs,
         formInstance: directorForm,
-        formTitle: directorFormTitle,
+        formTitle: _formTitle,
         isLoading: isSystemLoading,
         onSubmit: handleDirectorSubmit,
         onSubmitFailed: publishFormError
       },
       onCancel: handleCancel
     })
+  }
+
+  const handleCreate = () => {
+    // A failed update leaves its director selected; clear it so this submit creates
+    if ($contextSelectedDirector.get() !== null) {
+      handleCancel()
+    }
+
+    invokeDirectorForm()
+  }
+
+  /** Fetches the director by id so the form is prefilled with its stored data, not the row's */
+  const handleUpdate = async ({ id }: DirectorWithCountriesModel) => {
+    setGlobalLoadingState(true)
+
+    try {
+      const directorToUpdateResponse = await fetchWithAuth(`${API_URLS.DIRECTORS}/${id}`, {
+        method: API_METHODS.GET
+      })
+
+      if (directorToUpdateResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(directorToUpdateResponse)
+        publishNotification({ content: errorMessage, type: 'error' })
+        return
+      }
+
+      const directorToUpdate =
+        await parseResponseMessageToEntity<DirectorWithCountriesModel>(directorToUpdateResponse)
+
+      updateSelectedDirectorOnContext(directorToUpdate)
+      directorForm.setFieldsValue({
+        bornDate: dayjs(directorToUpdate.bornDate),
+        countries: directorToUpdate.countries?.map(({ id }) => id) ?? [],
+        deadDate: directorToUpdate.deadDate ? dayjs(directorToUpdate.deadDate) : null,
+        genderId: directorToUpdate.genderId,
+        lastName: directorToUpdate.lastName,
+        name: directorToUpdate.name
+      })
+      invokeDirectorForm(directorUpdateFormTitle)
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+    } finally {
+      setGlobalLoadingState(false)
+    }
   }
 
   const handleSearch = (searchValue: string) =>
@@ -162,6 +224,7 @@ export const useDirectorForm = ({
   return {
     handleCreate,
     handleSearch,
+    handleUpdate,
     handleView,
     isLoading: isSystemLoading,
     searchTerm: searchValue

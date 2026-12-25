@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockReset } from 'vitest-mock-extended'
 
 import prisma from '../../prisma'
-import { createDirector, getDirectorsList, getDirectorWithCountries } from '../directors'
+import {
+  createDirector,
+  getDirectorsList,
+  getDirectorWithCountries,
+  updateDirector
+} from '../directors'
 
 vi.mock('../../prisma', () => import('../mocks/prisma'))
 
@@ -176,6 +181,118 @@ describe('getDirectorWithCountries', () => {
     mockedPrisma.directors.findUnique.mockRejectedValue(new Error('db down'))
 
     await expect(getDirectorWithCountries(input)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'db down')
+    )
+  })
+})
+
+describe('updateDirector', () => {
+  const [director] = directorMocks
+  const buildInput = (overrides = {}) => ({
+    bornDate: director.bornDate,
+    countries: 'country-1,country-2',
+    deadDate: director.deadDate,
+    genderId: director.genderId,
+    id: director.id,
+    lastName: director.lastName,
+    loggedUserId: director.userId,
+    name: director.name,
+    ...overrides
+  })
+  const nameUsedError = new HttpError(
+    HTTP_STATUS.CONFLICT,
+    DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED
+  )
+
+  it('replaces countries and updates the director in a single transaction scoped to the owner', async () => {
+    const [country] = countryMocks
+    const deleteResult = { count: 1 }
+    const updated = {
+      ...director,
+      countries: [{ country, countryId: country.id, directorId: director.id }]
+    }
+    mockedPrisma.directors.findUnique.mockResolvedValue(null)
+    mockedPrisma.countriesOnDirectors.deleteMany.mockReturnValue(deleteResult as never)
+    mockedPrisma.directors.update.mockReturnValue(updated as never)
+    mockedPrisma.$transaction.mockResolvedValue([deleteResult, updated] as never)
+
+    const result = await updateDirector(buildInput())
+
+    expect(mockedPrisma.countriesOnDirectors.deleteMany).toHaveBeenCalledWith({
+      where: { director: { userId: director.userId }, directorId: director.id }
+    })
+    expect(mockedPrisma.directors.update).toHaveBeenCalledWith({
+      data: {
+        bornDate: director.bornDate,
+        countries: { create: [{ countryId: 'country-1' }, { countryId: 'country-2' }] },
+        deadDate: director.deadDate,
+        genderId: director.genderId,
+        lastName: director.lastName,
+        name: director.name
+      },
+      include: { countries: { include: { country: true } } },
+      where: { id: director.id, userId: director.userId }
+    })
+    expect(mockedPrisma.$transaction).toHaveBeenCalledWith([deleteResult, updated])
+    expect(result).toEqual({ ...director, countries: [country] })
+  })
+
+  it('allows keeping the director own name/lastName combination', async () => {
+    mockedPrisma.directors.findUnique.mockResolvedValue(director)
+    mockedPrisma.$transaction.mockResolvedValue([
+      { count: 0 },
+      { ...director, countries: [] }
+    ] as never)
+
+    await expect(updateDirector(buildInput({ countries: '' }))).resolves.toEqual({
+      ...director,
+      countries: []
+    })
+    expect(mockedPrisma.directors.findUnique).toHaveBeenCalledWith({
+      where: {
+        name_lastName_userId: {
+          lastName: director.lastName,
+          name: director.name,
+          userId: director.userId
+        }
+      }
+    })
+    expect(mockedPrisma.directors.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ countries: { create: [] } }) })
+    )
+  })
+
+  it('rejects with a 409 and never writes when another director of the user has that name', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.directors.findUnique.mockResolvedValue({
+      ...directorMocks[1],
+      lastName: director.lastName,
+      name: director.name,
+      userId: director.userId
+    })
+
+    await expect(updateDirector(buildInput())).rejects.toEqual(nameUsedError)
+    expect(mockedPrisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['P2002', nameUsedError],
+    ['P2003', new HttpError(HTTP_STATUS.BAD_REQUEST, DIRECTOR_ERROR_MESSAGES.INVALID_RELATIONS)],
+    ['P2025', new HttpError(HTTP_STATUS.NOT_FOUND, DIRECTOR_ERROR_MESSAGES.NOT_FOUND)]
+  ])('maps a Prisma %s rejection of the transaction to its HttpError', async (code, error) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.directors.findUnique.mockResolvedValue(null)
+    mockedPrisma.$transaction.mockRejectedValue({ code })
+
+    await expect(updateDirector(buildInput())).rejects.toEqual(error)
+  })
+
+  it('wraps any other rejection into a 500 HttpError carrying the original message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.directors.findUnique.mockResolvedValue(null)
+    mockedPrisma.$transaction.mockRejectedValue(new Error('db down'))
+
+    await expect(updateDirector(buildInput())).rejects.toEqual(
       new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'db down')
     )
   })

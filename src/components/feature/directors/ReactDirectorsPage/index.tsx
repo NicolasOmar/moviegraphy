@@ -2,7 +2,7 @@ import type { ReactTableProps } from '@base-components/ReactTable'
 import type { CountriesModel, GendersModel } from '@models'
 import type { DirectorWithCountriesModel } from '@ts/types/entities'
 
-import { EyeOutlined } from '@ant-design/icons'
+import { EditOutlined, EyeOutlined } from '@ant-design/icons'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
 import { ReactIconButton } from '@composed-components/ReactIconButton'
 import { useDirectorForm } from '@hooks/useDirectorForm'
@@ -25,10 +25,11 @@ export const ReactDirectorsPage: FC<ReactDirectorsPageProps> = ({
   genderList
 }) => {
   const directorListInContext = useStore($contextDirectorList)
-  const { handleCreate, handleSearch, handleView, isLoading, searchTerm } = useDirectorForm({
-    countryList,
-    genderList
-  })
+  const { handleCreate, handleSearch, handleUpdate, handleView, isLoading, searchTerm } =
+    useDirectorForm({
+      countryList,
+      genderList
+    })
 
   useEffect(() => setDirectorListOnContext(dataSource ?? []), [dataSource])
 
@@ -38,12 +39,20 @@ export const ReactDirectorsPage: FC<ReactDirectorsPageProps> = ({
     const optionsColumn = {
       key: 'options',
       render: (_singleDirector: DirectorWithCountriesModel) => (
-        <ReactIconButton
-          disabled={isLoading}
-          icon={<EyeOutlined />}
-          label={COMMON_LABELS.VIEW}
-          onClick={() => handleView(_singleDirector)}
-        />
+        <>
+          <ReactIconButton
+            disabled={isLoading}
+            icon={<EyeOutlined />}
+            label={COMMON_LABELS.VIEW}
+            onClick={() => handleView(_singleDirector)}
+          />
+          <ReactIconButton
+            disabled={isLoading}
+            icon={<EditOutlined />}
+            label={COMMON_LABELS.EDIT}
+            onClick={() => handleUpdate(_singleDirector)}
+          />
+        </>
       ),
       title: COMMON_LABELS.OPTIONS
     }
@@ -58,7 +67,7 @@ export const ReactDirectorsPage: FC<ReactDirectorsPageProps> = ({
       columns: [...parsePersonColumns(columns, genderList), optionsColumn],
       dataSource: filteredDataSource
     }
-  }, [columns, directorListInContext, genderList, handleView, isLoading, searchTerm])
+  }, [columns, directorListInContext, genderList, handleUpdate, handleView, isLoading, searchTerm])
 
   return (
     <ReactComposedTable

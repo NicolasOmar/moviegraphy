@@ -2,6 +2,7 @@ import type { DirectorFormValues } from '@ts-types/entities'
 import type { FormConfig } from '@ts-types/forms'
 
 export const directorFormTitle = 'Create a new director'
+export const directorUpdateFormTitle = 'Update director'
 export const directorFormInputs: FormConfig<DirectorFormValues> = [
   {
     config: {

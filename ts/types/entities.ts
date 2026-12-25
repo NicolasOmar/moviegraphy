@@ -214,3 +214,9 @@ export const DirectorCreateSchema = z.strictObject({
   lastName: z.string().min(2).max(100),
   name: z.string().min(2).max(100)
 })
+
+/** Used at `/pages/api` for data validation */
+export const DirectorUpdateSchema = z.strictObject({
+  ...DirectorCreateSchema.shape,
+  id: z.uuid()
+})

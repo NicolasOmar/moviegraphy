@@ -18,6 +18,7 @@ import prismaInstance from '../prisma'
 /** Director specific messages for the Prisma errors of a director write */
 const DIRECTOR_WRITE_ERRORS = {
   [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: DIRECTOR_ERROR_MESSAGES.INVALID_RELATIONS,
+  [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: DIRECTOR_ERROR_MESSAGES.NOT_FOUND,
   [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED
 }
 
@@ -113,5 +114,60 @@ export const getDirectorWithCountries: GetOne<
     return parseRecordCountries(directorWithCountries)
   } catch (_getDirectorWithCountriesError) {
     throw parseApiErrorToHttpError(_getDirectorWithCountriesError, '[GET /api/directors/[id]]')
+  }
+}
+
+/** `[UPDATE]` function for a single director
+ *
+ * - Only updates the director if it belongs to the logged user
+ * - If another director of the logged user already has the same name/lastName, it will return an error
+ * - Its related countries are replaced by the given ones
+ *
+ * @param _directorFormData - A `DirectorApiModel` object with the director's id and its new data
+ * @returns The updated `DirectorWithCountriesModel` (with `countries` flattened)
+ */
+export const updateDirector: CreateOrUpdateOne<
+  DirectorApiModel,
+  DirectorWithCountriesModel
+> = async _directorFormData => {
+  try {
+    const { countries, id: directorId, loggedUserId, ...dataToUpdate } = _directorFormData
+    const parsedCountries = parseCountriesToRelations(countries)
+
+    const directorWithSameName = await prismaInstance.directors.findUnique({
+      where: {
+        name_lastName_userId: {
+          lastName: dataToUpdate.lastName,
+          name: dataToUpdate.name,
+          userId: loggedUserId
+        }
+      }
+    })
+
+    if (directorWithSameName && directorWithSameName.id !== directorId) {
+      throw new HttpError(HTTP_STATUS.CONFLICT, DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
+    }
+
+    const [, updatedDirector] = await prismaInstance.$transaction([
+      prismaInstance.countriesOnDirectors.deleteMany({
+        where: { director: { userId: loggedUserId }, directorId }
+      }),
+      prismaInstance.directors.update({
+        data: {
+          ...dataToUpdate,
+          countries: { create: parsedCountries }
+        },
+        include: INCLUDE_COUNTRIES,
+        where: { id: directorId, userId: loggedUserId }
+      })
+    ])
+
+    return parseRecordCountries(updatedDirector)
+  } catch (_updateDirectorError) {
+    throw parseApiErrorToHttpError(
+      _updateDirectorError,
+      '[PATCH /api/directors]',
+      DIRECTOR_WRITE_ERRORS
+    )
   }
 }

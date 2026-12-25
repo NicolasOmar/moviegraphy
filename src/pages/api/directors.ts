@@ -1,10 +1,11 @@
 import type { APIRoute } from 'astro'
 
-import { createDirector } from '@api/directors'
+import { createDirector, updateDirector } from '@api/directors'
 import {
   type CustomAstroLocals,
   DirectorCreateSchema,
-  type DirectorFormModel
+  type DirectorFormModel,
+  DirectorUpdateSchema
 } from '@ts-types/entities'
 import { HTTP_STATUS } from '@ts/constants'
 import {
@@ -36,5 +37,30 @@ export const POST: APIRoute = async ({ locals, request }) => {
     return parseMessageToResponse(directorCreated, HTTP_STATUS.OK)
   } catch (_createDirectorError) {
     return parseHttpErrorToResponse(_createDirectorError)
+  }
+}
+
+export const PATCH: APIRoute = async ({ locals, request }) => {
+  const updatedDirectorModel = await parseRequestToModel<DirectorFormModel>(request)
+  const directorUpdateZod = await DirectorUpdateSchema.safeParseAsync(updatedDirectorModel)
+
+  if (directorUpdateZod.error) {
+    const directorUpdateZodError = directorUpdateZod.error.issues.map(({ message }) => message)
+    return parseMessageToResponse(directorUpdateZodError, HTTP_STATUS.BAD_REQUEST)
+  }
+
+  try {
+    const directorUpdated = await updateDirector({
+      ...updatedDirectorModel,
+      bornDate: parseRawDateToIsoDate(updatedDirectorModel.bornDate),
+      deadDate: updatedDirectorModel.deadDate
+        ? parseRawDateToIsoDate(updatedDirectorModel.deadDate)
+        : null,
+      loggedUserId: (locals as CustomAstroLocals).loggedUserId
+    })
+
+    return parseMessageToResponse(directorUpdated, HTTP_STATUS.OK)
+  } catch (_updateDirectorError) {
+    return parseHttpErrorToResponse(_updateDirectorError)
   }
 }
