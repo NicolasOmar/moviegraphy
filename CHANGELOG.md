@@ -1,3 +1,9 @@
+# [1.19.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.18.0...v1.19.0) (2026-12-25)
+
+### Features
+
+* director update feature ([a5fda2c](https://github.com/NicolasOmar/moviegraphy/commit/a5fda2ccf76bfd003328f6c06a1bf11c17f99782))
+
 # [1.18.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.17.0...v1.18.0) (2026-12-24)
 
 ### Features
