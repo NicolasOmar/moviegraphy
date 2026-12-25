@@ -123,7 +123,8 @@ export enum DIRECTOR_LABELS {
 }
 
 export enum DIRECTOR_SUCCESS_MESSAGES {
-  CREATE = 'Director created'
+  CREATE = 'Director created',
+  UPDATE = 'Director updated'
 }
 
 export enum GENRE_LABELS {

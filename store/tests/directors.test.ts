@@ -3,12 +3,16 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { directorMocks } from '../../ts/mocks'
 import {
   $contextDirectorList,
+  $contextSelectedDirector,
   addDirectorToListContext,
-  setDirectorListOnContext
+  setDirectorListOnContext,
+  updateDirectorOnListContext,
+  updateSelectedDirectorOnContext
 } from '../directors'
 
 beforeEach(() => {
   $contextDirectorList.set([])
+  $contextSelectedDirector.set(null)
 })
 
 describe('setDirectorListOnContext', () => {
@@ -27,5 +31,34 @@ describe('addDirectorToListContext', () => {
     addDirectorToListContext(newDirector)
 
     expect($contextDirectorList.get()).toEqual([...directorMocks, newDirector])
+  })
+})
+
+describe('updateDirectorOnListContext', () => {
+  it('replaces only the director with the same id, keeping the order', () => {
+    setDirectorListOnContext(directorMocks)
+    const updatedDirector = { ...directorMocks[0], name: 'Updated Director' }
+
+    updateDirectorOnListContext(updatedDirector)
+
+    expect($contextDirectorList.get()).toEqual([updatedDirector, ...directorMocks.slice(1)])
+  })
+
+  it('leaves the list unchanged when no director has that id', () => {
+    setDirectorListOnContext(directorMocks)
+
+    updateDirectorOnListContext({ ...directorMocks[0], id: 'unknown-director-id' })
+
+    expect($contextDirectorList.get()).toEqual(directorMocks)
+  })
+})
+
+describe('updateSelectedDirectorOnContext', () => {
+  it('sets and clears the selected director', () => {
+    updateSelectedDirectorOnContext(directorMocks[0])
+    expect($contextSelectedDirector.get()).toEqual(directorMocks[0])
+
+    updateSelectedDirectorOnContext(null)
+    expect($contextSelectedDirector.get()).toBeNull()
   })
 })

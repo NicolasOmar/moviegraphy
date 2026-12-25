@@ -1,19 +1,21 @@
 import type { APIContext } from 'astro'
 
-import { createDirector } from '@api/directors'
+import { createDirector, updateDirector } from '@api/directors'
 import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS } from '@ts/constants'
 import { directorMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { POST } from '../directors'
+import { PATCH, POST } from '../directors'
 
 vi.mock('@api/directors', () => ({
-  createDirector: vi.fn<typeof createDirector>()
+  createDirector: vi.fn<typeof createDirector>(),
+  updateDirector: vi.fn<typeof updateDirector>()
 }))
 vi.mock('uuid', () => ({ v6: () => 'fixed-test-id' }))
 
 const mockedCreateDirector = vi.mocked(createDirector)
+const mockedUpdateDirector = vi.mocked(updateDirector)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -90,5 +92,73 @@ describe('POST', () => {
 
     expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
     expect(await response.json()).toEqual({ message: 'create failed' })
+  })
+})
+
+describe('PATCH', () => {
+  const buildPatchContext = (overrides: Record<string, string> = {}) =>
+    buildContext({ id: director.id, ...overrides })
+
+  it('keeps the provided id, converts the dates and updates the director of the logged user', async () => {
+    mockedUpdateDirector.mockResolvedValue(director)
+
+    const response = await PATCH(buildPatchContext())
+
+    expect(mockedUpdateDirector).toHaveBeenCalledWith({
+      bornDate: director.bornDate,
+      countries: 'country-1,country-2',
+      deadDate: null,
+      genderId: director.genderId,
+      id: director.id,
+      lastName: director.lastName,
+      loggedUserId,
+      name: director.name
+    })
+    expect(response.status).toBe(HTTP_STATUS.OK)
+    expect(await response.json()).toEqual({ message: JSON.parse(JSON.stringify(director)) })
+  })
+
+  it('converts a provided deadDate to an ISO date', async () => {
+    mockedUpdateDirector.mockResolvedValue(director)
+    const deadDate = '2020-01-01T00:00:00.000Z'
+
+    await PATCH(buildPatchContext({ deadDate }))
+
+    expect(mockedUpdateDirector).toHaveBeenCalledWith(
+      expect.objectContaining({ deadDate: new Date(deadDate) })
+    )
+  })
+
+  it('returns 400 with the Zod issue messages when the id is not a uuid', async () => {
+    const response = await PATCH(buildPatchContext({ id: 'not-a-uuid' }))
+
+    expect(mockedUpdateDirector).not.toHaveBeenCalled()
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+    expect(await response.json()).toEqual({ message: ['Invalid UUID'] })
+  })
+
+  it('returns 400 when the id is missing', async () => {
+    const response = await PATCH(buildContext())
+
+    expect(mockedUpdateDirector).not.toHaveBeenCalled()
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+  })
+
+  it('returns 400 and never updates when the payload tries to reassign the owner via userId', async () => {
+    const response = await PATCH(buildPatchContext({ userId: 'another-user-id' }))
+
+    expect(mockedUpdateDirector).not.toHaveBeenCalled()
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+  })
+
+  it('propagates the status and message carried by an HttpError when updateDirector rejects', async () => {
+    mockedUpdateDirector.mockRejectedValue(
+      new HttpError(HTTP_STATUS.NOT_FOUND, 'Director not found')
+    )
+
+    const response = await PATCH(buildPatchContext())
+
+    expect(response.status).toBe(HTTP_STATUS.NOT_FOUND)
+    expect(await response.json()).toEqual({ message: 'Director not found' })
   })
 })
