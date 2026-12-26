@@ -1,3 +1,9 @@
+# [1.20.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.19.0...v1.20.0) (2026-12-26)
+
+### Features
+
+* adding director delete feature ([edc59bc](https://github.com/NicolasOmar/moviegraphy/commit/edc59bc2567bea79f8238e0493625457f24b95ba))
+
 # [1.19.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.18.0...v1.19.0) (2026-12-25)
 
 ### Features
