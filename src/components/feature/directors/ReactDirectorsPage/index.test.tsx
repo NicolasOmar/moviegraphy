@@ -5,7 +5,7 @@ import { ReactModalForm } from '@composed-components/ReactModalForm'
 import { ReactModalView } from '@composed-components/ReactModalView'
 import { $contextDirectorList, $contextSelectedDirector } from '@store/directors'
 import { $globalLoading } from '@store/loading'
-import { $globalFormModal, $globalViewModal } from '@store/modals'
+import { $globalConfirmModal, $globalFormModal, $globalViewModal } from '@store/modals'
 import { $globalNotifications } from '@store/notifications'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -56,6 +56,7 @@ beforeEach(() => {
   $contextDirectorList.set([])
   $contextSelectedDirector.set(null)
   $globalLoading.set(false)
+  $globalConfirmModal.set(null)
   $globalFormModal.set(null)
   $globalViewModal.set(null)
   $globalNotifications.set(null)
@@ -651,6 +652,181 @@ describe('ReactDirectorsPage', () => {
       )
       const createBody = vi.mocked(fetch).mock.calls[0][1]?.body as FormData
       expect(createBody.has('id')).toBe(false)
+    })
+  })
+
+  describe('delete', () => {
+    const clickDelete = async (user: ReturnType<typeof userEvent.setup>) => {
+      expect(await screen.findByText(directorMocks[0].name)).toBeInTheDocument()
+      const [firstRow] = screen.getAllByRole('row').slice(1)
+      await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.DELETE }))
+    }
+
+    const confirmDelete = async (user: ReturnType<typeof userEvent.setup>) => {
+      await clickDelete(user)
+      await user.click(await screen.findByRole('button', { name: 'OK' }))
+    }
+
+    it('asks for confirmation and deletes nothing when it is cancelled', async () => {
+      const user = userEvent.setup()
+      renderDirectorsPage(directorMocks)
+
+      await clickDelete(user)
+
+      const { lastName, name } = directorMocks[0]
+      expect(
+        await screen.findByText(
+          `Are you sure you want to delete the director '${name} ${lastName}'?`
+        )
+      ).toBeInTheDocument()
+      expect(fetch).not.toHaveBeenCalled()
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect($globalConfirmModal.get()).toBeNull()
+      expect(fetch).not.toHaveBeenCalled()
+      expect($contextDirectorList.get()).toEqual(directorMocks)
+      expect($globalLoading.get()).toBe(false)
+    })
+
+    it('sends a DELETE with the director id and removes only that director from the list', async () => {
+      const user = userEvent.setup()
+      let resolveDelete: (_response: Response) => void = () => undefined
+      vi.mocked(fetch).mockReturnValueOnce(
+        new Promise<Response>(_resolve => {
+          resolveDelete = _resolve
+        })
+      )
+      $contextSelectedDirector.set(directorMocks[0])
+      renderDirectorsPage(directorMocks)
+
+      await confirmDelete(user)
+
+      await waitFor(() =>
+        expect(fetch).toHaveBeenCalledWith(
+          API_URLS.DIRECTORS,
+          expect.objectContaining({ body: expect.any(FormData), method: 'DELETE' })
+        )
+      )
+      const deleteBody = vi.mocked(fetch).mock.calls[0][1]?.body as FormData
+      expect([...deleteBody.entries()]).toEqual([['id', directorMocks[0].id]])
+      expect($globalLoading.get()).toBe(true)
+
+      resolveDelete(new Response(JSON.stringify({ message: true }), { status: 200 }))
+
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({
+          content: DIRECTOR_SUCCESS_MESSAGES.DELETE,
+          type: 'success'
+        })
+      )
+      expect($contextDirectorList.get()).toEqual(directorMocks.slice(1))
+      await waitFor(() => expect(screen.queryByText(directorMocks[0].name)).not.toBeInTheDocument())
+      expect($contextSelectedDirector.get()).toBeNull()
+      expect($globalLoading.get()).toBe(false)
+    })
+
+    it('opens an empty create form when a deletion follows a failed update', async () => {
+      const user = userEvent.setup()
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ message: { ...directorMocks[0], countries: [countryMocks[0]] } })
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ message: 'Name already used' }), { status: 409 })
+        )
+        .mockResolvedValueOnce(new Response(JSON.stringify({ message: true }), { status: 200 }))
+      renderDirectorsPage(directorMocks)
+      expect(await screen.findByText(directorMocks[0].name)).toBeInTheDocument()
+
+      const [firstRow] = screen.getAllByRole('row').slice(1)
+      await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.EDIT }))
+      const nameField = await screen.findByLabelText('Name')
+      await waitFor(() => expect(nameField).toHaveValue(directorMocks[0].name))
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({ content: 'Name already used', type: 'error' })
+      )
+
+      await confirmDelete(user)
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({
+          content: DIRECTOR_SUCCESS_MESSAGES.DELETE,
+          type: 'success'
+        })
+      )
+
+      await user.click(screen.getByRole('button', { name: '+ New Director' }))
+      expect(await screen.findByLabelText('Name')).toHaveValue('')
+    })
+
+    it('keeps the create form values when a deletion follows a failed creation', async () => {
+      const user = userEvent.setup()
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ message: 'Name already used' }), { status: 409 })
+        )
+        .mockResolvedValueOnce(new Response(JSON.stringify({ message: true }), { status: 200 }))
+      renderDirectorsPage(directorMocks)
+      expect(await screen.findByText(directorMocks[0].name)).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: '+ New Director' }))
+      await user.type(await screen.findByLabelText('Name'), 'Laurence')
+      await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+      await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
+      await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
+      await user.click(screen.getByRole('combobox'))
+      await user.click(await screen.findByTitle(countryMocks[0].name))
+      await user.click(screen.getByRole('button', { name: 'Confirm' }))
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({ content: 'Name already used', type: 'error' })
+      )
+
+      await confirmDelete(user)
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({
+          content: DIRECTOR_SUCCESS_MESSAGES.DELETE,
+          type: 'success'
+        })
+      )
+
+      await user.click(screen.getByRole('button', { name: '+ New Director' }))
+      expect(await screen.findByLabelText('Name')).toHaveValue('Laurence')
+    })
+
+    it('shows the API error and keeps the director when the deletion fails', async () => {
+      const user = userEvent.setup()
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Director not found' }), { status: 404 })
+      )
+      renderDirectorsPage(directorMocks)
+
+      await confirmDelete(user)
+
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({ content: 'Director not found', type: 'error' })
+      )
+      expect($contextDirectorList.get()).toEqual(directorMocks)
+      expect($globalLoading.get()).toBe(false)
+    })
+
+    it('notifies, keeps the director and resets the loading state when the request rejects', async () => {
+      const user = userEvent.setup()
+      vi.mocked(fetch).mockRejectedValueOnce(new Error('network down'))
+      renderDirectorsPage(directorMocks)
+
+      await confirmDelete(user)
+
+      await waitFor(() =>
+        expect($globalNotifications.get()).toEqual({
+          content: COMMON_ERROR_MESSAGES.UNEXPECTED,
+          type: 'error'
+        })
+      )
+      expect($contextDirectorList.get()).toEqual(directorMocks)
+      expect($globalLoading.get()).toBe(false)
     })
   })
 })

@@ -62,7 +62,7 @@ export const publishFormError = () =>
  * @returns The confirmation message to display on the deletion modal
  */
 export const buildDeleteConfirmationMessage = (
-  _entityType: 'actor' | 'genre' | 'movie',
+  _entityType: 'actor' | 'director' | 'genre' | 'movie',
   _entityName: string
 ): string => `Are you sure you want to delete the ${_entityType} '${_entityName}'?`
 

@@ -220,3 +220,8 @@ export const DirectorUpdateSchema = z.strictObject({
   ...DirectorCreateSchema.shape,
   id: z.uuid()
 })
+
+/** Used at `/pages/api` for data validation */
+export const DirectorDeleteSchema = z.strictObject({
+  id: z.uuid()
+})

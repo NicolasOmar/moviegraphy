@@ -2,7 +2,7 @@ import type { ReactTableProps } from '@base-components/ReactTable'
 import type { CountriesModel, GendersModel } from '@models'
 import type { DirectorWithCountriesModel } from '@ts/types/entities'
 
-import { EditOutlined, EyeOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons'
 import { ReactComposedTable } from '@composed-components/ReactComposedTable'
 import { ReactIconButton } from '@composed-components/ReactIconButton'
 import { useDirectorForm } from '@hooks/useDirectorForm'
@@ -25,11 +25,18 @@ export const ReactDirectorsPage: FC<ReactDirectorsPageProps> = ({
   genderList
 }) => {
   const directorListInContext = useStore($contextDirectorList)
-  const { handleCreate, handleSearch, handleUpdate, handleView, isLoading, searchTerm } =
-    useDirectorForm({
-      countryList,
-      genderList
-    })
+  const {
+    handleCreate,
+    handleDelete,
+    handleSearch,
+    handleUpdate,
+    handleView,
+    isLoading,
+    searchTerm
+  } = useDirectorForm({
+    countryList,
+    genderList
+  })
 
   useEffect(() => setDirectorListOnContext(dataSource ?? []), [dataSource])
 
@@ -52,6 +59,13 @@ export const ReactDirectorsPage: FC<ReactDirectorsPageProps> = ({
             label={COMMON_LABELS.EDIT}
             onClick={() => handleUpdate(_singleDirector)}
           />
+          <ReactIconButton
+            danger
+            disabled={isLoading}
+            icon={<DeleteOutlined />}
+            label={COMMON_LABELS.DELETE}
+            onClick={() => handleDelete(_singleDirector)}
+          />
         </>
       ),
       title: COMMON_LABELS.OPTIONS
@@ -67,7 +81,16 @@ export const ReactDirectorsPage: FC<ReactDirectorsPageProps> = ({
       columns: [...parsePersonColumns(columns, genderList), optionsColumn],
       dataSource: filteredDataSource
     }
-  }, [columns, directorListInContext, genderList, handleUpdate, handleView, isLoading, searchTerm])
+  }, [
+    columns,
+    directorListInContext,
+    genderList,
+    handleDelete,
+    handleUpdate,
+    handleView,
+    isLoading,
+    searchTerm
+  ])
 
   return (
     <ReactComposedTable

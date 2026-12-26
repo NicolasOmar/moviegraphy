@@ -124,6 +124,7 @@ export enum DIRECTOR_LABELS {
 
 export enum DIRECTOR_SUCCESS_MESSAGES {
   CREATE = 'Director created',
+  DELETE = 'Director deleted',
   UPDATE = 'Director updated'
 }
 

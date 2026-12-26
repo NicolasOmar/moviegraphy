@@ -1,9 +1,10 @@
 import type { APIRoute } from 'astro'
 
-import { createDirector, updateDirector } from '@api/directors'
+import { createDirector, deleteDirector, updateDirector } from '@api/directors'
 import {
   type CustomAstroLocals,
   DirectorCreateSchema,
+  DirectorDeleteSchema,
   type DirectorFormModel,
   DirectorUpdateSchema
 } from '@ts-types/entities'
@@ -62,5 +63,26 @@ export const PATCH: APIRoute = async ({ locals, request }) => {
     return parseMessageToResponse(directorUpdated, HTTP_STATUS.OK)
   } catch (_updateDirectorError) {
     return parseHttpErrorToResponse(_updateDirectorError)
+  }
+}
+
+export const DELETE: APIRoute = async ({ locals, request }) => {
+  const deleteDirectorModel = await parseRequestToModel<{ id: string }>(request)
+  const directorDeleteZod = await DirectorDeleteSchema.safeParseAsync(deleteDirectorModel)
+
+  if (directorDeleteZod.error) {
+    const directorDeleteZodError = directorDeleteZod.error.issues.map(({ message }) => message)
+    return parseMessageToResponse(directorDeleteZodError, HTTP_STATUS.BAD_REQUEST)
+  }
+
+  try {
+    const directorDeleted = await deleteDirector({
+      directorId: deleteDirectorModel.id,
+      loggedUserId: (locals as CustomAstroLocals).loggedUserId
+    })
+
+    return parseMessageToResponse(directorDeleted, HTTP_STATUS.OK)
+  } catch (_deleteDirectorError) {
+    return parseHttpErrorToResponse(_deleteDirectorError)
   }
 }
