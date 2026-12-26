@@ -52,6 +52,7 @@ export const getISODateWithDaysOffset = (days: number): Date => {
   return new Date(isoNow.getTime() + days * 24 * 60 * 60 * 1000)
 }
 
+/** Publishes the generic error notification shown when a form is submitted with invalid fields */
 export const publishFormError = () =>
   publishNotification({ content: COMMON_ERROR_MESSAGES.FORM_ERRORS, type: 'error' })
 

@@ -8,6 +8,7 @@ import {
 } from './constants'
 import { HttpError, type PrismaErrorOverrides, type PrismaErrorResponse } from './types/api'
 
+/** Default message and status per Prisma error code, used by `parseApiErrorToHttpError` when there is no override */
 const PRISMA_ERROR_RESPONSES: Record<PRISMA_ERROR_CODES, PrismaErrorResponse> = {
   [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: {
     message: PRISMA_ERROR_MESSAGES.INVALID_RELATIONS,
