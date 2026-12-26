@@ -5,6 +5,7 @@ import {
   $contextDirectorList,
   $contextSelectedDirector,
   addDirectorToListContext,
+  deleteDirectorOnListContext,
   setDirectorListOnContext,
   updateDirectorOnListContext,
   updateSelectedDirectorOnContext
@@ -50,6 +51,17 @@ describe('updateDirectorOnListContext', () => {
     updateDirectorOnListContext({ ...directorMocks[0], id: 'unknown-director-id' })
 
     expect($contextDirectorList.get()).toEqual(directorMocks)
+  })
+})
+
+describe('deleteDirectorOnListContext', () => {
+  it('removes the director with the given id from the list', () => {
+    setDirectorListOnContext(directorMocks)
+    const [directorToDelete, ...restOfDirectors] = directorMocks
+
+    deleteDirectorOnListContext(directorToDelete.id)
+
+    expect($contextDirectorList.get()).toEqual(restOfDirectors)
   })
 })
 

@@ -7,6 +7,7 @@ import { mockReset } from 'vitest-mock-extended'
 import prisma from '../../prisma'
 import {
   createDirector,
+  deleteDirector,
   getDirectorsList,
   getDirectorWithCountries,
   updateDirector
@@ -293,6 +294,39 @@ describe('updateDirector', () => {
     mockedPrisma.$transaction.mockRejectedValue(new Error('db down'))
 
     await expect(updateDirector(buildInput())).rejects.toEqual(
+      new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'db down')
+    )
+  })
+})
+
+describe('deleteDirector', () => {
+  const [director] = directorMocks
+  const deleteInput = { directorId: director.id, loggedUserId: director.userId }
+
+  it('deletes the director scoped to its owner and resolves true', async () => {
+    mockedPrisma.directors.delete.mockResolvedValue(director)
+
+    await expect(deleteDirector(deleteInput)).resolves.toBe(true)
+    expect(mockedPrisma.directors.delete).toHaveBeenCalledWith({
+      where: { id: director.id, userId: director.userId }
+    })
+  })
+
+  it('returns a 404 when the director is missing or belongs to another user (Prisma P2025)', async () => {
+    mockedPrisma.directors.delete.mockRejectedValue(
+      Object.assign(new Error('Record to delete does not exist'), { code: 'P2025' })
+    )
+
+    await expect(deleteDirector(deleteInput)).rejects.toEqual(
+      new HttpError(HTTP_STATUS.NOT_FOUND, DIRECTOR_ERROR_MESSAGES.NOT_FOUND)
+    )
+  })
+
+  it('wraps any other rejection into a 500 HttpError carrying the original message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedPrisma.directors.delete.mockRejectedValue(new Error('db down'))
+
+    await expect(deleteDirector(deleteInput)).rejects.toEqual(
       new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'db down')
     )
   })

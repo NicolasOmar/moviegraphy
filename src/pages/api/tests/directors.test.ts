@@ -1,20 +1,22 @@
 import type { APIContext } from 'astro'
 
-import { createDirector, updateDirector } from '@api/directors'
+import { createDirector, deleteDirector, updateDirector } from '@api/directors'
 import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS } from '@ts/constants'
 import { directorMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PATCH, POST } from '../directors'
+import { DELETE, PATCH, POST } from '../directors'
 
 vi.mock('@api/directors', () => ({
   createDirector: vi.fn<typeof createDirector>(),
+  deleteDirector: vi.fn<typeof deleteDirector>(),
   updateDirector: vi.fn<typeof updateDirector>()
 }))
 vi.mock('uuid', () => ({ v6: () => 'fixed-test-id' }))
 
 const mockedCreateDirector = vi.mocked(createDirector)
+const mockedDeleteDirector = vi.mocked(deleteDirector)
 const mockedUpdateDirector = vi.mocked(updateDirector)
 
 beforeEach(() => {
@@ -157,6 +159,49 @@ describe('PATCH', () => {
     )
 
     const response = await PATCH(buildPatchContext())
+
+    expect(response.status).toBe(HTTP_STATUS.NOT_FOUND)
+    expect(await response.json()).toEqual({ message: 'Director not found' })
+  })
+})
+
+describe('DELETE', () => {
+  const buildDeleteContext = (fields: Record<string, string>): APIContext => {
+    const formData = new FormData()
+    Object.entries(fields).forEach(([key, value]) => formData.append(key, value))
+
+    return {
+      locals: { loggedUserId },
+      request: new Request('http://localhost/api/directors', { body: formData, method: 'DELETE' })
+    } as unknown as APIContext
+  }
+
+  it('forwards the director id with the logged user id and returns 200', async () => {
+    mockedDeleteDirector.mockResolvedValue(true)
+
+    const response = await DELETE(buildDeleteContext({ id: director.id }))
+
+    expect(mockedDeleteDirector).toHaveBeenCalledWith({ directorId: director.id, loggedUserId })
+    expect(response.status).toBe(HTTP_STATUS.OK)
+    expect(await response.json()).toEqual({ message: true })
+  })
+
+  it.each([
+    ['is not a uuid', { id: 'not-a-uuid' }],
+    ['carries extra fields', { id: director.id, userId: 'another-user-id' }]
+  ])('returns 400 and never deletes when the payload %s', async (_case, fields) => {
+    const response = await DELETE(buildDeleteContext(fields))
+
+    expect(mockedDeleteDirector).not.toHaveBeenCalled()
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST)
+  })
+
+  it('propagates the status and message carried by an HttpError when deleteDirector rejects', async () => {
+    mockedDeleteDirector.mockRejectedValue(
+      new HttpError(HTTP_STATUS.NOT_FOUND, 'Director not found')
+    )
+
+    const response = await DELETE(buildDeleteContext({ id: director.id }))
 
     expect(response.status).toBe(HTTP_STATUS.NOT_FOUND)
     expect(await response.json()).toEqual({ message: 'Director not found' })

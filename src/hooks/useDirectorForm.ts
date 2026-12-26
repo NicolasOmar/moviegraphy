@@ -11,11 +11,12 @@ import { useStore } from '@nanostores/react'
 import {
   $contextSelectedDirector,
   addDirectorToListContext,
+  deleteDirectorOnListContext,
   updateDirectorOnListContext,
   updateSelectedDirectorOnContext
 } from '@store/directors'
 import { $globalLoading, setGlobalLoadingState } from '@store/loading'
-import { callFormModal, callViewModal } from '@store/modals'
+import { callConfirmModal, callFormModal, callViewModal } from '@store/modals'
 import { publishNotification } from '@store/notifications'
 import {
   API_METHODS,
@@ -24,7 +25,7 @@ import {
   DIRECTOR_SUCCESS_MESSAGES,
   HTTP_STATUS
 } from '@ts/constants'
-import { fetchWithAuth, publishFormError } from '@ts/helpers'
+import { buildDeleteConfirmationMessage, fetchWithAuth, publishFormError } from '@ts/helpers'
 import {
   parseModelToFormData,
   parsePickedDates,
@@ -37,11 +38,6 @@ import { Form } from 'antd'
 import dayjs from 'dayjs'
 import { useCallback, useMemo, useState } from 'react'
 
-type DirectorFormHook = Pick<
-  FormHookProps<DirectorWithCountriesModel>,
-  'handleCreate' | 'handleSearch' | 'handleUpdate' | 'handleView' | 'isLoading' | 'searchTerm'
->
-
 interface ReactDirectorFormProps {
   countryList: CountriesModel[]
   genderList: GendersModel[]
@@ -50,7 +46,7 @@ interface ReactDirectorFormProps {
 export const useDirectorForm = ({
   countryList,
   genderList
-}: ReactDirectorFormProps): DirectorFormHook => {
+}: ReactDirectorFormProps): FormHookProps<DirectorWithCountriesModel> => {
   const isSystemLoading = useStore($globalLoading)
   const [directorForm] = Form.useForm<DirectorFormValues>()
   const [searchValue, setSearchValue] = useState<null | string>(null)
@@ -191,6 +187,43 @@ export const useDirectorForm = ({
     }
   }
 
+  const handleDeleteAction = async (_directorId: string) => {
+    setGlobalLoadingState(true)
+
+    try {
+      const directorDeleteResponse = await fetchWithAuth(API_URLS.DIRECTORS, {
+        body: parseModelToFormData({ id: _directorId }),
+        method: API_METHODS.DELETE
+      })
+
+      if (directorDeleteResponse.status !== HTTP_STATUS.OK) {
+        const errorMessage = await parseResponseErrorToMessage(directorDeleteResponse)
+        publishNotification({ content: errorMessage, type: 'error' })
+        return
+      }
+
+      deleteDirectorOnListContext(_directorId)
+
+      // Only a failed update leaves values to clear; a create draft must survive the deletion
+      if ($contextSelectedDirector.get() !== null) {
+        handleCancel()
+      }
+
+      publishNotification({ content: DIRECTOR_SUCCESS_MESSAGES.DELETE, type: 'success' })
+    } catch {
+      publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
+    } finally {
+      setGlobalLoadingState(false)
+    }
+  }
+
+  const handleDelete = ({ id, lastName, name }: DirectorWithCountriesModel) => {
+    callConfirmModal({
+      content: buildDeleteConfirmationMessage('director', `${name} ${lastName}`),
+      onOk: () => handleDeleteAction(id)
+    })
+  }
+
   const handleSearch = (searchValue: string) =>
     setSearchValue(searchValue.length ? searchValue : null)
 
@@ -223,6 +256,7 @@ export const useDirectorForm = ({
 
   return {
     handleCreate,
+    handleDelete,
     handleSearch,
     handleUpdate,
     handleView,

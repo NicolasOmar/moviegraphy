@@ -52,6 +52,7 @@ export const getISODateWithDaysOffset = (days: number): Date => {
   return new Date(isoNow.getTime() + days * 24 * 60 * 60 * 1000)
 }
 
+/** Publishes the generic error notification shown when a form is submitted with invalid fields */
 export const publishFormError = () =>
   publishNotification({ content: COMMON_ERROR_MESSAGES.FORM_ERRORS, type: 'error' })
 
@@ -62,7 +63,7 @@ export const publishFormError = () =>
  * @returns The confirmation message to display on the deletion modal
  */
 export const buildDeleteConfirmationMessage = (
-  _entityType: 'actor' | 'genre' | 'movie',
+  _entityType: 'actor' | 'director' | 'genre' | 'movie',
   _entityName: string
 ): string => `Are you sure you want to delete the ${_entityType} '${_entityName}'?`
 

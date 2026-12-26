@@ -39,6 +39,7 @@ export type GetOne<InputEntity = string, OutputEntity = boolean> = (
 /** Per Prisma code replacements of the default response: a message keeps the default status */
 export type PrismaErrorOverrides = Partial<Record<PRISMA_ERROR_CODES, PrismaErrorResponse | string>>
 
+/** Message and HTTP status that a Prisma error is translated into */
 export type PrismaErrorResponse = { message: string; status: HTTP_STATUS }
 
 /** Error carrying an HTTP status code, so API endpoints can translate it into a Response without inspecting error internals. */

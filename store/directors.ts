@@ -20,6 +20,10 @@ export const updateDirectorOnListContext = (_updatedDirector: DirectorWithCountr
   )
 }
 
+export const deleteDirectorOnListContext = (_directorId: string) => {
+  $contextDirectorList.set($contextDirectorList.get().filter(({ id }) => id !== _directorId))
+}
+
 export const updateSelectedDirectorOnContext = (
   _updatedDirector: DirectorWithCountriesModel | null
 ) => {

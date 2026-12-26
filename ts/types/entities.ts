@@ -70,6 +70,7 @@ export type GenreApiModel = CustomAstroLocals & GenreFormModel
 /** Used at `/components` and `/pages/api` for data handling */
 export type GenreFormModel = Omit<GenresModel, 'userId'>
 
+/** Used at `/backend/api` and `/components` to list genres with the amount of movies linked to each one */
 export type GenreWithMovieAmount = GenresModel & {
   moviesAmount?: number
 }
@@ -179,7 +180,7 @@ export const ActorDeleteSchema = z.strictObject({
 })
 
 // ---------- DIRECTORS / INTERFACES ----------
-/** Used at `/backend/api` for [CREATE] API method */
+/** Used at `/backend/api` for [CREATE] and [UPDATE] API methods */
 export type DirectorApiModel = CustomAstroLocals & DirectorFormModel
 
 /** Used at `/components` and `/pages/api` for data handling */
@@ -218,5 +219,10 @@ export const DirectorCreateSchema = z.strictObject({
 /** Used at `/pages/api` for data validation */
 export const DirectorUpdateSchema = z.strictObject({
   ...DirectorCreateSchema.shape,
+  id: z.uuid()
+})
+
+/** Used at `/pages/api` for data validation */
+export const DirectorDeleteSchema = z.strictObject({
   id: z.uuid()
 })

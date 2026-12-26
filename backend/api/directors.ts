@@ -1,6 +1,12 @@
 import type { DirectorApiModel, DirectorWithCountriesModel } from '@ts-types/entities'
 
-import { type CreateOrUpdateOne, type GetMany, type GetOne, HttpError } from '@ts-types/api'
+import {
+  type CreateOrUpdateOne,
+  type DeleteOne,
+  type GetMany,
+  type GetOne,
+  HttpError
+} from '@ts-types/api'
 import {
   DIRECTOR_ERROR_MESSAGES,
   HTTP_STATUS,
@@ -169,5 +175,28 @@ export const updateDirector: CreateOrUpdateOne<
       '[PATCH /api/directors]',
       DIRECTOR_WRITE_ERRORS
     )
+  }
+}
+
+/** `[DELETE]` function for a single director
+ *
+ * - Only deletes the director if it belongs to the logged user
+ * - Its related `CountriesOnDirectors` records are removed automatically via `ON DELETE CASCADE`
+ *
+ * @param _deleteDirectorData - An object with the logged user's id and the director's id
+ * @returns A boolean `true`
+ */
+export const deleteDirector: DeleteOne<{ directorId: string; loggedUserId: string }> = async ({
+  directorId,
+  loggedUserId
+}) => {
+  try {
+    await prismaInstance.directors.delete({ where: { id: directorId, userId: loggedUserId } })
+
+    return true
+  } catch (_deleteDirectorError) {
+    throw parseApiErrorToHttpError(_deleteDirectorError, '[DELETE /api/directors]', {
+      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: DIRECTOR_ERROR_MESSAGES.NOT_FOUND
+    })
   }
 }

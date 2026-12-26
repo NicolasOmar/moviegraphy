@@ -71,6 +71,10 @@ export type FormItemConfig<ConfigEntity> = {
   type: 'date' | 'input' | 'radio' | 'select'
 }
 
+/** Used for radio-based form inputs, includes a specific `options` property
+ *  to populate the group
+ * @typeParam ConfigEntity - Type/Entity/Model used to format type's parent properties
+ */
 export type FormRadioGroup<ConfigEntity> = FormInputBase<ConfigEntity> & {
   initialValue?: RadioProps['value']
   options: SelectProps['options']
