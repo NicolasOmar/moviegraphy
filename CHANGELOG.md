@@ -1,3 +1,10 @@
+# [1.21.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.20.0...v1.21.0) (2026-12-28)
+
+### Features
+
+* tauri install feature implemented for first time for macos ([a6610f1](https://github.com/NicolasOmar/moviegraphy/commit/a6610f1cedfa9c4fc91b8af3506a5d4b52f38cc5))
+* updating prisma to v8 ([a8d427d](https://github.com/NicolasOmar/moviegraphy/commit/a8d427d65428a9c844ca27f0cd9e4b1f00991e82))
+
 # [1.20.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.19.0...v1.20.0) (2026-12-26)
 
 ### Features
