@@ -12,7 +12,7 @@ export const sharedAlias = {
   '@hooks': resolvePath('../src/hooks'),
   '@islands': resolvePath('../src/islands'),
   '@layouts': resolvePath('../src/layouts'),
-  '@models': resolvePath('../backend/prisma/generated/models'),
+  '@models': resolvePath('../backend/prisma/models'),
   '@schemas': resolvePath('../backend/prisma/schemas'),
   '@store': resolvePath('../store'),
   '@ts-types': resolvePath('../ts/types'),

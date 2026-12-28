@@ -69,7 +69,7 @@ Also, I want to use this tool as a process to master several libraries, patterns
 [badge-dependency-typescript]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/typescript/main?logo=typescript
 [badge-dependency-antd]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/antd/main?logo=antdesign
 [badge-dependency-nanostores]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/nanostores/main?logo=nanostores
-[badge-dependency-prisma]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/@prisma/client/main?logo=prisma
+[badge-dependency-prisma]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/dev/prisma/main?logo=prisma
 [badge-dependency-pg]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/pg/main?logo=postgresql
 [badge-dependency-commitlint]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/dev/@commitlint/cli/main?logo=commitlint
 [badge-dependency-vitest]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/dev/vitest/main?logo=vitest
@@ -83,7 +83,7 @@ Also, I want to use this tool as a process to master several libraries, patterns
 
 ## What do I need?
 Before cloning this repo, I recommend installing the following software:
-- [Node](https://nodejs.org/en/download/) >= `24.4.0` to install packages.
+- [Node](https://nodejs.org/en/download/) `22.18.0` or newer 22.x, `24.11.0` or newer 24.x, or `26` and above, to install packages.
 - A [PostgreSQL instance](https://www.postgresql.org/download/) on your local machine or in a cloud service.
 
 ## Setup
@@ -127,7 +127,7 @@ npm run db:migrate
 npm run db:seed
 ```
 
-> Upgrading an existing database that already has movies? Run `npm run db:seed` **before** `npm run db:migrate`: the `integrate_countries_on_movies` migration links each movie to a seeded country and aborts if movies exist but countries don't.
+In case you are `Upgrading a database created with Prisma 7`, please refer to [MIGRATIONS file](./MIGRATIONS.MD).
 
 ## How to run it
 Once you install all the needed dependencies, simply execute

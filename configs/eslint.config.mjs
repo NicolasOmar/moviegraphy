@@ -12,7 +12,7 @@ import tsdoc from 'eslint-plugin-tsdoc'
 import vitest from '@vitest/eslint-plugin'
 
 export default defineConfig(
-  globalIgnores(['dist/**', '.astro/**', 'node_modules/**', 'backend/prisma/generated/**']),
+  globalIgnores(['dist/**', '.astro/**', 'node_modules/**', 'backend/prisma/contract/**', 'backend/prisma/migrations/**']),
   js.configs.recommended,
   tseslint.configs.recommended,
   astro.configs.recommended,

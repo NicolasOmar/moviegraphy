@@ -7,24 +7,24 @@ import {
   type GetOne,
   HttpError
 } from '@ts-types/api'
+import { ACTOR_ERROR_MESSAGES, HTTP_STATUS, PRISMA_ERROR_CODES } from '@ts/constants'
 import {
-  ACTOR_ERROR_MESSAGES,
-  HTTP_STATUS,
-  INCLUDE_COUNTRIES,
-  PRISMA_ERROR_CODES
-} from '@ts/constants'
-import {
+  assertRecordFound,
   parseApiErrorToHttpError,
   parseCountriesToRelations,
-  parseRecordCountries
+  parseRecordCountries,
+  parseRowsToNestedCreate
 } from '@ts/parsers'
 
 import prismaInstance from '../prisma'
 
+/** Actors query that brings each actor with its related countries */
+const actorsWithCountries = () =>
+  prismaInstance.orm.public.Actors.include('countries', _link => _link.include('country'))
+
 /** Actor specific messages for the Prisma errors of an actor write */
 const ACTOR_WRITE_ERRORS = {
   [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: ACTOR_ERROR_MESSAGES.INVALID_RELATIONS,
-  [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: ACTOR_ERROR_MESSAGES.NOT_FOUND,
   [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED
 }
 
@@ -43,27 +43,20 @@ export const createActor: CreateOrUpdateOne<
     const { countries, loggedUserId, ...actorToCreate } = _actorFormData
     const parsedCountries = parseCountriesToRelations(countries)
 
-    const isActorNameAlreadyUsed = await prismaInstance.actors.findUnique({
-      where: {
-        name_lastName_userId: {
-          lastName: _actorFormData.lastName,
-          name: _actorFormData.name,
-          userId: loggedUserId
-        }
-      }
-    })
+    const isActorNameAlreadyUsed = await prismaInstance.orm.public.Actors.where({
+      lastName: _actorFormData.lastName,
+      name: _actorFormData.name,
+      userId: loggedUserId
+    }).first()
 
     if (isActorNameAlreadyUsed) {
       throw new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
-    const createdActor = await prismaInstance.actors.create({
-      data: {
-        ...actorToCreate,
-        countries: { create: parsedCountries },
-        userId: loggedUserId
-      },
-      include: INCLUDE_COUNTRIES
+    const createdActor = await actorsWithCountries().create({
+      ...actorToCreate,
+      countries: _countries => parseRowsToNestedCreate(_countries, parsedCountries),
+      userId: loggedUserId
     })
 
     return parseRecordCountries(createdActor)
@@ -78,10 +71,7 @@ export const createActor: CreateOrUpdateOne<
  */
 export const getActorsList: GetMany<string, ActorWithCountriesModel> = async _loggedUserId => {
   try {
-    const actorsList = await prismaInstance.actors.findMany({
-      include: INCLUDE_COUNTRIES,
-      where: { userId: _loggedUserId }
-    })
+    const actorsList = await actorsWithCountries().where({ userId: _loggedUserId }).all()
 
     return actorsList.map(parseRecordCountries)
   } catch (_getActorsListError) {
@@ -101,10 +91,9 @@ export const getActorWithCountries: GetOne<
   ActorWithCountriesModel
 > = async ({ actorId, loggedUserId }) => {
   try {
-    const actorWithCountries = await prismaInstance.actors.findUnique({
-      include: INCLUDE_COUNTRIES,
-      where: { id: actorId, userId: loggedUserId }
-    })
+    const actorWithCountries = await actorsWithCountries()
+      .where({ id: actorId, userId: loggedUserId })
+      .first()
 
     if (!actorWithCountries) {
       throw new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
@@ -132,35 +121,27 @@ export const updateActor: CreateOrUpdateOne<
     const { countries, id: actorId, loggedUserId, ...dataToUpdate } = _actorFormData
     const parsedCountries = parseCountriesToRelations(countries)
 
-    const actorWithSameName = await prismaInstance.actors.findUnique({
-      where: {
-        name_lastName_userId: {
-          lastName: dataToUpdate.lastName,
-          name: dataToUpdate.name,
-          userId: loggedUserId
-        }
-      }
-    })
+    const actorWithSameName = await prismaInstance.orm.public.Actors.where({
+      lastName: dataToUpdate.lastName,
+      name: dataToUpdate.name,
+      userId: loggedUserId
+    }).first()
 
     if (actorWithSameName && actorWithSameName.id !== actorId) {
       throw new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
-    const [, updatedActor] = await prismaInstance.$transaction([
-      prismaInstance.countriesOnActors.deleteMany({
-        where: { actor: { userId: loggedUserId }, actorId }
-      }),
-      prismaInstance.actors.update({
-        data: {
-          ...dataToUpdate,
-          countries: { create: parsedCountries }
-        },
-        include: INCLUDE_COUNTRIES,
-        where: { id: actorId, userId: loggedUserId }
+    const updatedActor = await actorsWithCountries()
+      .where({ id: actorId, userId: loggedUserId })
+      .updateFirst({
+        ...dataToUpdate,
+        countries: _countries => [
+          _countries.where({ actorId }).deleteAll(),
+          ...parseRowsToNestedCreate(_countries, parsedCountries)
+        ]
       })
-    ])
 
-    return parseRecordCountries(updatedActor)
+    return parseRecordCountries(assertRecordFound(updatedActor, ACTOR_ERROR_MESSAGES.NOT_FOUND))
   } catch (_updateActorError) {
     throw parseApiErrorToHttpError(_updateActorError, '[PATCH /api/actors]', ACTOR_WRITE_ERRORS)
   }
@@ -179,12 +160,15 @@ export const deleteActor: DeleteOne<{ actorId: string; loggedUserId: string }> =
   loggedUserId
 }) => {
   try {
-    await prismaInstance.actors.delete({ where: { id: actorId, userId: loggedUserId } })
+    const deletedActor = await prismaInstance.orm.public.Actors.where({
+      id: actorId,
+      userId: loggedUserId
+    }).deleteFirst()
+
+    assertRecordFound(deletedActor, ACTOR_ERROR_MESSAGES.NOT_FOUND)
 
     return true
   } catch (_deleteActorError) {
-    throw parseApiErrorToHttpError(_deleteActorError, '[DELETE /api/actors]', {
-      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: ACTOR_ERROR_MESSAGES.NOT_FOUND
-    })
+    throw parseApiErrorToHttpError(_deleteActorError, '[DELETE /api/actors]')
   }
 }

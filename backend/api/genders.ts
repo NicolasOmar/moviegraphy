@@ -11,7 +11,7 @@ import prismaInstance from '../prisma'
  */
 export const getGenderList: GetMany<null, GendersModel> = async () => {
   try {
-    return await prismaInstance.genders.findMany()
+    return await prismaInstance.orm.public.Genders.all()
   } catch (_getGenderListError) {
     throw parseApiErrorToHttpError(_getGenderListError, '[GET /api/genders]')
   }

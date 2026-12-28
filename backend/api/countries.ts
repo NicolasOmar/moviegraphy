@@ -11,7 +11,7 @@ import prismaInstance from '../prisma'
  */
 export const getCountryList: GetMany<null, CountriesModel> = async () => {
   try {
-    return await prismaInstance.countries.findMany()
+    return await prismaInstance.orm.public.Countries.all()
   } catch (_getCountryListError) {
     throw parseApiErrorToHttpError(_getCountryListError, '[GET /api/countries]')
   }

@@ -10,7 +10,6 @@ export default defineConfig({
   test: {
     coverage: {
       exclude: [
-        'backend/prisma/generated/**',
         'backend/prisma/index.ts',
         '**/*.test.{ts,tsx}',
         '**/mocks/**'

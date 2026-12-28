@@ -16,7 +16,7 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
   "scripts": {
     "start": "npm run astro:base -- dev",
@@ -24,12 +24,13 @@
     "build": "npm run db:compile && npm run astro:compile && npm run astro:base -- build",
     "astro:base": "astro --config configs/astro.config.mjs",
     "astro:compile": "astro check",
-    "db:base": "prisma --config configs/prisma.config.ts",
-    "db:compile": "npm run db:base -- format && npm run db:base -- generate",
-    "db:push": "npm run db:base -- db push",
-    "db:migrate": "npm run db:compile && npm run db:base -- migrate dev",
-    "db:migrate:prod": "npm run db:compile && npm run db:base -- migrate deploy",
-    "db:seed": "npm run db:base -- db seed",
+    "db:compile": "prisma contract format --config configs/prisma.config.ts && prisma contract emit --config configs/prisma.config.ts",
+    "db:plan": "npm run db:compile && prisma migration plan --config configs/prisma.config.ts",
+    "db:push": "npm run db:compile && prisma db update --config configs/prisma.config.ts",
+    "db:sign": "prisma db sign --no-advance-ref --config configs/prisma.config.ts",
+    "db:migrate": "npm run db:compile && prisma db migrate --config configs/prisma.config.ts",
+    "db:migrate:prod": "npm run db:compile && prisma db migrate --no-advance-ref --config configs/prisma.config.ts",
+    "db:seed": "tsx backend/prisma/seed.ts",
     "lint:base": "eslint --config configs/eslint.config.mjs \"src/**/*.{ts,tsx,astro}\" \"{backend,store,ts}/**/*.ts\"",
     "lint": "npm run lint:base -- --max-warnings 0",
     "lint:fix": "npm run lint:base -- --fix",
@@ -57,8 +58,11 @@
     "@astrojs/netlify": "^8.3.0",
     "@astrojs/react": "^7.1.11",
     "@nanostores/react": "^2.0.1",
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
+    "@prisma/orm-family-sql": "^8.0.1",
+    "@prisma/orm-framework": "^8.0.1",
+    "@prisma/orm-postgres": "^8.0.1",
+    "@prisma/orm-target-postgres": "^8.0.1",
+    "@prisma/orm-toolchain": "^8.0.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "antd": "^6.7.5",
@@ -71,6 +75,7 @@
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "temporal-polyfill": "^1.0.9",
     "typescript": "^6.0.3",
     "uuid": "^14.0.3",
     "zod": "^4.6.7"
@@ -110,18 +115,17 @@
     "npm-check-updates": "^23.1.1",
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.1",
     "semantic-release": "^26.0.3",
     "tsx": "^4.23.16",
     "typescript-eslint": "^8.77.0",
-    "vitest": "^5.1.2",
-    "vitest-mock-extended": "^6.0.1"
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "(backend|ts|src)/**/*.(astro|ts|tsx)": [
-      "eslint --config configs/eslint.config.mjs --fix",
+      "eslint --config configs/eslint.config.mjs --no-warn-ignored --fix",
       "prettier --config configs/.prettierrc.json --write",
-      "eslint --config configs/eslint.config.mjs --max-warnings 0"
+      "eslint --config configs/eslint.config.mjs --no-warn-ignored --max-warnings 0"
     ]
   }
 }

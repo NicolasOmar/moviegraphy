@@ -1,9 +1,10 @@
 import type { UserLoginFormModel } from '@ts-types/entities'
 
+import { or } from '@prisma/orm-postgres/orm-client'
 import { type CreateOrUpdateOne, type DeleteOne, HttpError } from '@ts-types/api'
 import { HTTP_STATUS, USER_ERROR_MESSAGES } from '@ts/constants'
 import { getCurrentISODate, getISODateWithDaysOffset } from '@ts/helpers'
-import { parseApiErrorToHttpError } from '@ts/parsers'
+import { assertRecordFound, parseApiErrorToHttpError } from '@ts/parsers'
 import { compareHashed, createToken, hashToken } from '@ts/tokens'
 import { v6 } from 'uuid'
 
@@ -22,9 +23,11 @@ export const isSessionValid = async (_rawToken?: null | string): Promise<boolean
 
   try {
     const hashedToken = hashToken(_rawToken)
-    const registeredUserSession = await prismaInstance.sessions.findFirst({
-      where: { expiresAt: { gt: getCurrentISODate() }, token: hashedToken }
+    const registeredUserSession = await prismaInstance.orm.public.Sessions.where({
+      token: hashedToken
     })
+      .where(_session => _session.expiresAt.gt(getCurrentISODate()))
+      .first()
 
     return registeredUserSession !== null
   } catch (_isSessionValidError) {
@@ -33,6 +36,7 @@ export const isSessionValid = async (_rawToken?: null | string): Promise<boolean
 }
 
 /**
+ * - Fails with INVALID_CREDENTIALS, without querying, when the username or password is missing
  * - Looks for the user in the database using its password or username
  *    - If it does not exists, it will return INVALID_CREDENTIALS error
  * - Looks that the provided password by the user is the same as its hashed countrapart
@@ -48,9 +52,14 @@ export const loginUser: CreateOrUpdateOne<UserLoginFormModel, string> = async ({
   username
 }) => {
   try {
-    const user = await prismaInstance.users.findFirst({
-      where: { OR: [{ username }, { email: username }] }
-    })
+    // Prisma rejects `undefined` filters, so missing credentials must not reach the query
+    if (!username || !password) {
+      throw new HttpError(HTTP_STATUS.BAD_REQUEST, USER_ERROR_MESSAGES.INVALID_CREDENTIALS)
+    }
+
+    const user = await prismaInstance.orm.public.Users.where(_user =>
+      or(_user.username.eq(username), _user.email.eq(username))
+    ).first()
 
     if (!user) {
       throw new HttpError(HTTP_STATUS.BAD_REQUEST, USER_ERROR_MESSAGES.INVALID_CREDENTIALS)
@@ -65,13 +74,11 @@ export const loginUser: CreateOrUpdateOne<UserLoginFormModel, string> = async ({
     const rawSessionToken = createToken(user.id)
     const hashedSessionToken = hashToken(rawSessionToken)
 
-    await prismaInstance.sessions.create({
-      data: {
-        expiresAt: getISODateWithDaysOffset(7),
-        id: v6(),
-        token: hashedSessionToken,
-        userId: user.id
-      }
+    await prismaInstance.orm.public.Sessions.create({
+      expiresAt: getISODateWithDaysOffset(7),
+      id: v6(),
+      token: hashedSessionToken,
+      userId: user.id
     })
 
     return rawSessionToken
@@ -91,9 +98,9 @@ export const logoutUser: DeleteOne = async _token => {
   const hashedToken = hashToken(_token)
 
   try {
-    await prismaInstance.sessions.delete({
-      where: { token: hashedToken }
-    })
+    assertRecordFound(
+      await prismaInstance.orm.public.Sessions.where({ token: hashedToken }).deleteFirst()
+    )
 
     return true
   } catch (_logOutUserError) {

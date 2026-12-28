@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { countryMocks, genreMocks, movieMocks } from '../mocks'
 import {
+  assertRecordFound,
   parseApiErrorToHttpError,
   parseCountriesToRelations,
   parseFormDataToModel,
@@ -25,7 +26,8 @@ import {
   parseRecordDates,
   parseRecordsToOptions,
   parseRequestToModel,
-  parseResponseErrorToMessage
+  parseResponseErrorToMessage,
+  parseRowsToNestedCreate
 } from '../parsers'
 
 describe('parseModelToFormData', () => {
@@ -155,6 +157,33 @@ describe('parseMessageToResponse', () => {
   })
 })
 
+describe('assertRecordFound', () => {
+  it('returns the found record', () => {
+    expect(assertRecordFound(movieMocks[0])).toBe(movieMocks[0])
+  })
+
+  it.each([
+    [undefined, PRISMA_ERROR_MESSAGES.RECORD_NOT_FOUND],
+    ['custom', 'custom']
+  ])('throws a 404 HttpError when there is no record (message: %s)', (message, expected) => {
+    expect(() => assertRecordFound(null, message)).toThrow(
+      new HttpError(HTTP_STATUS.NOT_FOUND, expected)
+    )
+  })
+})
+
+describe('parseRowsToNestedCreate', () => {
+  const relation = { create: (_rows: string[]) => ({ created: _rows }) }
+
+  it('builds a single create write with all the rows', () => {
+    expect(parseRowsToNestedCreate(relation, ['a', 'b'])).toEqual([{ created: ['a', 'b'] }])
+  })
+
+  it('builds no writes when there are no rows, as Prisma rejects empty creates', () => {
+    expect(parseRowsToNestedCreate(relation, [])).toEqual([])
+  })
+})
+
 describe('parseApiErrorToHttpError', () => {
   const apiPath = '[POST /api/test]'
 
@@ -163,11 +192,6 @@ describe('parseApiErrorToHttpError', () => {
   })
 
   const defaults = [
-    [
-      PRISMA_ERROR_CODES.RECORD_NOT_FOUND,
-      HTTP_STATUS.NOT_FOUND,
-      PRISMA_ERROR_MESSAGES.RECORD_NOT_FOUND
-    ],
     [
       PRISMA_ERROR_CODES.UNIQUE_VIOLATION,
       HTTP_STATUS.CONFLICT,
@@ -180,19 +204,19 @@ describe('parseApiErrorToHttpError', () => {
     ]
   ] as const
 
-  it.each(defaults)('maps %s to its default status and message', (code, status, message) => {
-    expect(parseApiErrorToHttpError({ code }, apiPath)).toEqual(new HttpError(status, message))
+  it.each(defaults)('maps %s to its default status and message', (sqlState, status, message) => {
+    expect(parseApiErrorToHttpError({ sqlState }, apiPath)).toEqual(new HttpError(status, message))
   })
 
-  it.each(defaults)('keeps the default status of %s with a string override', (code, status) => {
-    expect(parseApiErrorToHttpError({ code }, apiPath, { [code]: 'custom' })).toEqual(
+  it.each(defaults)('keeps the default status of %s with a string override', (sqlState, status) => {
+    expect(parseApiErrorToHttpError({ sqlState }, apiPath, { [sqlState]: 'custom' })).toEqual(
       new HttpError(status, 'custom')
     )
   })
 
   it('replaces status and message with an object override', () => {
-    const result = parseApiErrorToHttpError({ code: 'P2025' }, apiPath, {
-      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: {
+    const result = parseApiErrorToHttpError({ sqlState: '23505' }, apiPath, {
+      [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: {
         message: 'custom',
         status: HTTP_STATUS.BAD_REQUEST
       }
@@ -202,7 +226,7 @@ describe('parseApiErrorToHttpError', () => {
   })
 
   it('ignores the overrides of other codes', () => {
-    const result = parseApiErrorToHttpError({ code: 'P2003' }, apiPath, {
+    const result = parseApiErrorToHttpError({ sqlState: '23503' }, apiPath, {
       [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: 'custom'
     })
 
@@ -219,7 +243,11 @@ describe('parseApiErrorToHttpError', () => {
 
   it.each([
     ['an unknown Error', new Error('db down'), 'db down'],
-    ['an unhandled Prisma code', Object.assign(new Error('timeout'), { code: 'P2024' }), 'timeout'],
+    [
+      'an unhandled PostgreSQL code',
+      Object.assign(new Error('timeout'), { sqlState: '57014' }),
+      'timeout'
+    ],
     ['a non-Error value', 'connection refused', 'connection refused'],
     ['null', null, 'null']
   ])('turns %s into a 500 carrying its message', (_case, error, message) => {

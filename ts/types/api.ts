@@ -36,7 +36,7 @@ export type GetOne<InputEntity = string, OutputEntity = boolean> = (
   _finder: InputEntity
 ) => Promise<OutputEntity>
 
-/** Per Prisma code replacements of the default response: a message keeps the default status */
+/** Per error code (`PRISMA_ERROR_CODES`) replacements of the default response: a message keeps the default status */
 export type PrismaErrorOverrides = Partial<Record<PRISMA_ERROR_CODES, PrismaErrorResponse | string>>
 
 /** Message and HTTP status that a Prisma error is translated into */

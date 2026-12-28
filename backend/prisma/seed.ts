@@ -1,17 +1,19 @@
 import 'dotenv/config'
 import type { CountriesModel, GendersModel } from '@models'
 
-import { PrismaPg } from '@prisma/adapter-pg'
-import { Pool } from 'pg'
+import postgres from '@prisma/orm-postgres/runtime'
+import { contractFromJson } from '@prisma/orm-postgres/static'
 import { v6 } from 'uuid'
 
-import { PrismaClient } from '../prisma/generated/client'
+import type { Contract } from './contract/contract'
+
+import contractJson from './contract/contract.json'
 import rawData from './rawData.json'
 
-const connectionString = `${process.env.DATABASE_URL}`
-const pool = new Pool({ connectionString })
-const adapter = new PrismaPg(pool)
-const prisma = new PrismaClient({ adapter })
+const prisma = postgres({
+  contract: contractFromJson<Contract>(contractJson),
+  url: process.env.DATABASE_URL
+})
 
 async function main() {
   const parsedCountryList = rawData.countries.map(_rawCountry => {
@@ -31,12 +33,8 @@ async function main() {
       }) as GendersModel
   )
 
-  const seededCountries = await prisma.countries.createMany({
-    data: parsedCountryList
-  })
-  const seededGenders = await prisma.genders.createMany({
-    data: parsedGenderList
-  })
+  const seededCountries = await prisma.orm.public.Countries.createAndCount(parsedCountryList)
+  const seededGenders = await prisma.orm.public.Genders.createAndCount(parsedGenderList)
 
   console.log({ seededCountries, seededGenders })
 }
@@ -46,6 +44,5 @@ try {
   console.error(_seedError)
   process.exitCode = 1
 } finally {
-  await prisma.$disconnect()
-  await pool.end()
+  await prisma.close()
 }

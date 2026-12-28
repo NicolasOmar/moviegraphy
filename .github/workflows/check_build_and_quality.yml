@@ -28,31 +28,6 @@ jobs:
     needs: install
     runs-on: ubuntu-latest
     steps:
-      - name: 1/7 | Checkout repo
-        uses: actions/checkout@v7
-      - name: 2/7 | Setup Node environment
-        uses: actions/setup-node@v7
-      - name: 3/7 | Restore cached dependencies
-        uses: actions/cache/restore@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - name: 4/7 | Run code styling script
-        run: npm run format:check
-      - name: 5/7 | Run static quality check script
-        run: npm run lint
-      - name: 6/7 | Run build package script
-        run: npm run build
-      - name: 7/7 | Cache prisma build
-        uses: actions/cache@v6
-        with:
-          path: backend/prisma/generated
-          key: prisma-generated-${{ runner.os }}-${{ hashFiles('backend/prisma/schema.prisma') }}
-
-  test:
-    needs: lint_and_build
-    runs-on: ubuntu-latest
-    steps:
       - name: 1/6 | Checkout repo
         uses: actions/checkout@v7
       - name: 2/6 | Setup Node environment
@@ -62,16 +37,31 @@ jobs:
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - name: 4/6 | Restore cached prisma build
+      - name: 4/6 | Run code styling script
+        run: npm run format:check
+      - name: 5/6 | Run static quality check script
+        run: npm run lint
+      - name: 6/6 | Run build package script
+        run: npm run build
+
+  test:
+    needs: lint_and_build
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1/5 | Checkout repo
+        uses: actions/checkout@v7
+      - name: 2/5 | Setup Node environment
+        uses: actions/setup-node@v7
+      - name: 3/5 | Restore cached dependencies
         uses: actions/cache/restore@v6
         with:
-          path: backend/prisma/generated
-          key: prisma-generated-${{ runner.os }}-${{ hashFiles('backend/prisma/schema.prisma') }}
-      - name: 5/6 | Run unit tests suite with coverage
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: 4/5 | Run unit tests suite with coverage
         run: npm run test:coverage
         env:
           JWT_SECRET: TokenTest
-      - name: 6/6 | Upload coverage report
+      - name: 5/5 | Upload coverage report
         uses: actions/upload-artifact@v7
         with:
           name: coverage-report
