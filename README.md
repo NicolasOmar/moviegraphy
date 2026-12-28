@@ -69,7 +69,7 @@ Also, I want to use this tool as a process to master several libraries, patterns
 [badge-dependency-typescript]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/typescript/main?logo=typescript
 [badge-dependency-antd]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/antd/main?logo=antdesign
 [badge-dependency-nanostores]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/nanostores/main?logo=nanostores
-[badge-dependency-prisma]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/@prisma/client/main?logo=prisma
+[badge-dependency-prisma]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/dev/prisma/main?logo=prisma
 [badge-dependency-pg]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/pg/main?logo=postgresql
 [badge-dependency-commitlint]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/dev/@commitlint/cli/main?logo=commitlint
 [badge-dependency-vitest]: https://img.shields.io/github/package-json/dependency-version/nicolasomar/moviegraphy/dev/vitest/main?logo=vitest
@@ -83,8 +83,9 @@ Also, I want to use this tool as a process to master several libraries, patterns
 
 ## What do I need?
 Before cloning this repo, I recommend installing the following software:
-- [Node](https://nodejs.org/en/download/) >= `24.4.0` to install packages.
+- [Node](https://nodejs.org/en/download/) `22.18.0` or newer 22.x, `24.11.0` or newer 24.x, or `26` and above, to install packages.
 - A [PostgreSQL instance](https://www.postgresql.org/download/) on your local machine or in a cloud service.
+- [Rust](https://www.rust-lang.org/tools/install) `1.92` or later for execution as a [Desktop App](#desktop-app-macos)
 
 ## Setup
 After cloning the repo, install the Node packages in the project's root directory.
@@ -127,13 +128,29 @@ npm run db:migrate
 npm run db:seed
 ```
 
-> Upgrading an existing database that already has movies? Run `npm run db:seed` **before** `npm run db:migrate`: the `integrate_countries_on_movies` migration links each movie to a seeded country and aborts if movies exist but countries don't.
+In case you are `Upgrading a database created with Prisma 7`, please refer to [MIGRATIONS file](./MIGRATIONS.MD).
 
 ## How to run it
 Once you install all the needed dependencies, simply execute
 ```sh
 npm start
 ```
+
+### Desktop app (macOS)
+Moviegraphy can also run in its own window, thanks to [Tauri](https://tauri.app/). The app opens the [deployed site](https://moviegraphy.netlify.app/), so it needs an internet connection.
+
+To work with it, you also need:
+- Xcode Command Line Tools: `xcode-select --install`
+- [Rust](https://www.rust-lang.org/tools/install) `1.92` or later
+
+| Script | What it does |
+| --- | --- |
+| `npm run tauri dev` | Starts the local site (same as `npm start`) and opens it in the desktop window |
+| `npm run tauri build` | Creates `tauri/target/release/bundle/macos/Moviegraphy.app`, which you can move to your `Applications` folder |
+
+> The app needs macOS 13 or later, and only runs on Macs with the same processor type (Apple Silicon or Intel) as the one that built it. It is not notarized by Apple, so any other Mac will ask you to allow it in `System Settings > Privacy & Security`.
+
+If the icon changes, edit `tauri/app-icon.svg` and run `npm run tauri icon tauri/app-icon.svg`. Keep only the files listed in `bundle.icon` at `tauri/tauri.conf.json`.
 
 ## Folder structure
 In case you have cloned the repo, it will show you the following folders:
@@ -143,6 +160,7 @@ In case you have cloned the repo, it will show you the following folders:
   - `api:` Location of all backend functions that communicate with Prisma (the HTTP routes that call them live in `src/pages/api`).
   - `prisma:` Location of the Prisma implementation with its `models/entities`, seed scripts, and migrations to mirror the entity relationships in the database.
 - `configs:` Used to wrap all the configuration files related to local and third-party services (for a cleaner project organization).
+- `desktop:` Local page of the desktop app: it opens the deployed site or shows a "no connection" message.
 - `src:` Location of all used components, partially following Astro guidance:
   - `assets:` SVG files for specific purposes.
   - `components:` Location of the used components, all based on React and TypeScript.
@@ -150,6 +168,7 @@ In case you have cloned the repo, it will show you the following folders:
   - `islands:` Astro components used as reusable sections on any page.
   - `layouts:` User interfaces used to wrap the Astro pages in a common structure.
   - `pages:` Astro-specific pages that also work as routes.
+- `tauri:` [Tauri](https://tauri.app/) project (Rust code, configuration and icons) of the desktop app.
 - `store:` Global-level data handling using nanostructures to handle common data through Astro and React components.
 - `ts`: Location of shared pieces of reusable code such as functions and TypeScript types
 

@@ -17,6 +17,7 @@ const mockedLoginUser = vi.mocked(loginUser)
 const mockedLogoutUser = vi.mocked(logoutUser)
 
 beforeEach(() => {
+  vi.unstubAllEnvs()
   vi.clearAllMocks()
 })
 
@@ -43,6 +44,23 @@ const buildContext = (
   }) as unknown as APIContext
 
 describe('POST', () => {
+  it.each([true, false])(
+    'sets the cookie as secure only in production (%s)',
+    async isProduction => {
+      vi.stubEnv('PROD', isProduction)
+      mockedLoginUser.mockResolvedValue('raw-token')
+      const context = buildContext()
+
+      await POST(context)
+
+      expect(context.cookies.set).toHaveBeenCalledWith(
+        SESSION_COOKIE_NAME,
+        'raw-token',
+        expect.objectContaining({ secure: isProduction })
+      )
+    }
+  )
+
   it('logs a user in, sets a refreshToken cookie, and returns 200', async () => {
     const [user] = userMocks
     mockedLoginUser.mockResolvedValue('raw-token')

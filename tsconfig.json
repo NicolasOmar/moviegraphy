@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "coverage"],
+  "exclude": ["dist", "coverage", "tauri"],
   "compilerOptions": {
     "strict": true,
     "jsx": "react-jsx",
@@ -16,8 +16,7 @@
       "@hooks/*": ["src/hooks/*"],
       "@islands/*": ["src/islands/*"],
       "@layouts/*": ["src/layouts/*"],
-      "@models": ["backend/prisma/generated/models"],
-      "@prisma/*": ["backend/prisma/*"],
+      "@models": ["backend/prisma/models"],
       "@store/*": ["store/*"],
       "@styles/*": ["src/styles/*"],
       "@ts/*": ["ts/*"],

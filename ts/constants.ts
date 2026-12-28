@@ -66,11 +66,10 @@ export enum PAGE_URL {
   USERS_UPDATE = '/users/update'
 }
 
-/** Prisma error codes handled by the API layer */
+/** PostgreSQL error codes (carried in the `sqlState` of the errors thrown by Prisma) handled by the API layer */
 export enum PRISMA_ERROR_CODES {
-  FOREIGN_KEY_VIOLATION = 'P2003',
-  RECORD_NOT_FOUND = 'P2025',
-  UNIQUE_VIOLATION = 'P2002'
+  FOREIGN_KEY_VIOLATION = '23503',
+  UNIQUE_VIOLATION = '23505'
 }
 
 /** Messages used for a Prisma error when the caller does not provide its own */
@@ -110,9 +109,6 @@ export enum ACTOR_SUCCESS_MESSAGES {
   DELETE = 'Actor deleted',
   UPDATE = 'Actor updated'
 }
-
-/** Prisma `include` used to fetch a record with its related countries */
-export const INCLUDE_COUNTRIES = { countries: { include: { country: true } } } as const
 
 /** Error notifications shared by all the forms, not related to a specific entity */
 export enum COMMON_ERROR_MESSAGES {

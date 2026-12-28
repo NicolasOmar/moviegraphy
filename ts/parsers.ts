@@ -8,15 +8,11 @@ import {
 } from './constants'
 import { HttpError, type PrismaErrorOverrides, type PrismaErrorResponse } from './types/api'
 
-/** Default message and status per Prisma error code, used by `parseApiErrorToHttpError` when there is no override */
+/** Default message and status per database error code, used by `parseApiErrorToHttpError` when there is no override */
 const PRISMA_ERROR_RESPONSES: Record<PRISMA_ERROR_CODES, PrismaErrorResponse> = {
   [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: {
     message: PRISMA_ERROR_MESSAGES.INVALID_RELATIONS,
     status: HTTP_STATUS.BAD_REQUEST
-  },
-  [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: {
-    message: PRISMA_ERROR_MESSAGES.RECORD_NOT_FOUND,
-    status: HTTP_STATUS.NOT_FOUND
   },
   [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: {
     message: PRISMA_ERROR_MESSAGES.DUPLICATE_RECORD,
@@ -155,17 +151,35 @@ export const parseHttpErrorToResponse = (_error: unknown): Response => {
   return parseMessageToResponse(USER_ERROR_MESSAGES.UNEXPECTED, HTTP_STATUS.INTERNAL_SERVER_ERROR)
 }
 
+/** Ensures a query that returns `null` when nothing matches (like an update or a delete) found its record
+ *
+ * @param _record - The query's result
+ * @param _message - Entity specific message for the error
+ * @returns The same record, without the `null`
+ * @throws `HttpError` 404 when there is no record
+ */
+export const assertRecordFound = <Entity>(
+  _record: Entity | null,
+  _message: string = PRISMA_ERROR_MESSAGES.RECORD_NOT_FOUND
+): Entity => {
+  if (_record === null) {
+    throw new HttpError(HTTP_STATUS.NOT_FOUND, _message)
+  }
+
+  return _record
+}
+
 /** Turns any error thrown at the `backend/api` level into the `HttpError` that the
  * `/pages/api` handlers respond with
  *
  * - Consoles the error
  * - An `HttpError` is returned as received
- * - A known Prisma code (`PRISMA_ERROR_CODES`) gets its default status and message, unless overridden
+ * - A known PostgreSQL `sqlState` (`PRISMA_ERROR_CODES`) gets its default status and message, unless overridden
  * - Anything else becomes a `INTERNAL_SERVER_ERROR` carrying the error's message (or its stringified value)
  *
  * @param _error - The error to be handled
  * @param _apiPath - A string path to trace, locate and debug the issue at the `backend/api` level
- * @param _overrides - Entity specific messages (and optionally statuses) per Prisma code
+ * @param _overrides - Entity specific messages (and optionally statuses) per error code
  * @returns An `HttpError` object to be handled by `/pages/api` responses
  */
 export const parseApiErrorToHttpError = (
@@ -180,7 +194,7 @@ export const parseApiErrorToHttpError = (
   }
 
   const findedPrismaErrorCode = Object.values(PRISMA_ERROR_CODES).find(
-    _code => _code === (_error as null | { code?: unknown })?.code
+    _code => _code === (_error as null | { sqlState?: unknown })?.sqlState
   )
 
   if (findedPrismaErrorCode) {
@@ -234,9 +248,22 @@ export const parseCountriesToRelations = (
 ): Array<{ countryId: string }> =>
   parseIdStringToArray(_countries).map(_countryId => ({ countryId: _countryId }))
 
+/** Builds the nested writes that create the related records of an entity
+ *
+ * - Prisma rejects a nested `create` without rows, so an empty list gives no writes at all
+ *
+ * @param _relation - Relation received by the nested write callback
+ * @param _rows - Related records to create
+ * @returns A list with a single `create` write, empty when there is nothing to create
+ */
+export const parseRowsToNestedCreate = <Row, NestedWrite>(
+  _relation: { create: (_rows: Row[]) => NestedWrite },
+  _rows: Row[]
+): NestedWrite[] => (_rows.length ? [_relation.create(_rows)] : [])
+
 /** Replaces a record's country join records with the countries themselves
  *
- * @param _record - A record fetched with `INCLUDE_COUNTRIES`
+ * @param _record - A record fetched with its `countries` join records, each one including its `country`
  * @returns The same record with `countries` as a plain list of countries
  */
 export const parseRecordCountries = <Country, Entity extends { countries: { country: Country }[] }>(

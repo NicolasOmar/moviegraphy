@@ -5,7 +5,7 @@ import type { PasswordUpdateModel, UserUpdateFormModel } from '@ts-types/entitie
 import { HttpError } from '@ts-types/api'
 import { HTTP_STATUS, PRISMA_ERROR_CODES, USER_ERROR_MESSAGES } from '@ts/constants'
 import { buildUsernameTakenMessage, getISODateWithDaysOffset } from '@ts/helpers'
-import { parseApiErrorToHttpError } from '@ts/parsers'
+import { assertRecordFound, parseApiErrorToHttpError } from '@ts/parsers'
 import { compareHashed, createToken, hashString, hashToken } from '@ts/tokens'
 import { v6 } from 'uuid'
 
@@ -25,22 +25,18 @@ import prismaInstance from '../prisma'
 export const createUser: CreateOrUpdateOne<UsersModel, string> = async _newUser => {
   try {
     const hashedPassword = await hashString(_newUser.password)
-    const createdUser = await prismaInstance.users.create({
-      data: {
-        ..._newUser,
-        password: hashedPassword
-      }
+    const createdUser = await prismaInstance.orm.public.Users.create({
+      ..._newUser,
+      password: hashedPassword
     })
     const rawToken = createToken(createdUser.id)
     const hashedToken = hashToken(rawToken)
 
-    await prismaInstance.sessions.create({
-      data: {
-        expiresAt: getISODateWithDaysOffset(7),
-        id: v6(),
-        token: hashedToken,
-        userId: createdUser.id
-      }
+    await prismaInstance.orm.public.Sessions.create({
+      expiresAt: getISODateWithDaysOffset(7),
+      id: v6(),
+      token: hashedToken,
+      userId: createdUser.id
     })
 
     return rawToken
@@ -70,10 +66,12 @@ export const updateUser: CreateOrUpdateOne<UserUpdateFormModel> = async ({
       throw new HttpError(HTTP_STATUS.CONFLICT, buildUsernameTakenMessage(username))
     }
 
-    await prismaInstance.users.update({
-      data: { name: name ?? null, username },
-      where: { id: loggedUserId }
-    })
+    assertRecordFound(
+      await prismaInstance.orm.public.Users.where({ id: loggedUserId }).updateFirst({
+        name: name ?? null,
+        username
+      })
+    )
 
     return true
   } catch (_updateUserError) {
@@ -100,9 +98,7 @@ export const updatePassword: CreateOrUpdateOne<PasswordUpdateModel, boolean> = a
   oldPassword
 }) => {
   try {
-    const loggedUser = await prismaInstance.users.findUnique({
-      where: { id: loggedUserId }
-    })
+    const loggedUser = await prismaInstance.orm.public.Users.where({ id: loggedUserId }).first()
 
     if (!loggedUser) {
       throw new HttpError(HTTP_STATUS.BAD_REQUEST, USER_ERROR_MESSAGES.INVALID_CREDENTIALS)
@@ -116,10 +112,11 @@ export const updatePassword: CreateOrUpdateOne<PasswordUpdateModel, boolean> = a
 
     const hashedNewPassword = await hashString(newPassword)
 
-    await prismaInstance.users.update({
-      data: { password: hashedNewPassword },
-      where: { id: loggedUser.id }
-    })
+    assertRecordFound(
+      await prismaInstance.orm.public.Users.where({ id: loggedUser.id }).updateFirst({
+        password: hashedNewPassword
+      })
+    )
 
     return true
   } catch (_updatePasswordError) {
@@ -132,7 +129,7 @@ export const updatePassword: CreateOrUpdateOne<PasswordUpdateModel, boolean> = a
  */
 export const findUserByUsername: GetOne<{ username: string }> = async ({ username }) => {
   try {
-    const findedUser = await prismaInstance.users.findUnique({ where: { username } })
+    const findedUser = await prismaInstance.orm.public.Users.where({ username }).first()
 
     return findedUser !== null
   } catch (_findUserByUsernameError) {
@@ -149,9 +146,9 @@ export const findUserBySession: GetOne<string, string> = async _sessionToken => 
   const hashedToken = hashToken(_sessionToken)
 
   try {
-    const loggedSession = await prismaInstance.sessions.findFirst({
-      where: { token: hashedToken }
-    })
+    const loggedSession = await prismaInstance.orm.public.Sessions.where({
+      token: hashedToken
+    }).first()
 
     if (!loggedSession?.userId) {
       throw new HttpError(HTTP_STATUS.BAD_REQUEST, USER_ERROR_MESSAGES.INVALID_CREDENTIALS)

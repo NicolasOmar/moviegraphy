@@ -1,0 +1,2318 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.Actors",
+    "label": "Create table \"Actors\"",
+    "summary": "Creates table \"Actors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Actors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Actors\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Actors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Actors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Actors\"",
+        "sql": "CREATE TABLE \"public\".\"Actors\" (\n  \"bornDate\" timestamp(3) NOT NULL,\n  \"deadDate\" timestamp(3),\n  \"genderId\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"lastName\" character varying(100) NOT NULL,\n  \"name\" character varying(100) NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Actors\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Actors\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Actors\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Countries",
+    "label": "Create table \"Countries\"",
+    "summary": "Creates table \"Countries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Countries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Countries\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Countries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Countries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Countries\"",
+        "sql": "CREATE TABLE \"public\".\"Countries\" (\n  \"alpha2\" text NOT NULL,\n  \"alpha3\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"officialName\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Countries\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Countries\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Countries\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.CountriesOnActors",
+    "label": "Create table \"CountriesOnActors\"",
+    "summary": "Creates table \"CountriesOnActors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CountriesOnActors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CountriesOnActors\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CountriesOnActors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CountriesOnActors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CountriesOnActors\"",
+        "sql": "CREATE TABLE \"public\".\"CountriesOnActors\" (\n  \"actorId\" text NOT NULL,\n  \"assignedAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"countryId\" text NOT NULL,\n  PRIMARY KEY (\"actorId\", \"countryId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CountriesOnActors\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"CountriesOnActors\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CountriesOnActors\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.CountriesOnDirectors",
+    "label": "Create table \"CountriesOnDirectors\"",
+    "summary": "Creates table \"CountriesOnDirectors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CountriesOnDirectors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CountriesOnDirectors\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CountriesOnDirectors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CountriesOnDirectors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CountriesOnDirectors\"",
+        "sql": "CREATE TABLE \"public\".\"CountriesOnDirectors\" (\n  \"assignedAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"countryId\" text NOT NULL,\n  \"directorId\" text NOT NULL,\n  PRIMARY KEY (\"directorId\", \"countryId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CountriesOnDirectors\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"CountriesOnDirectors\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CountriesOnDirectors\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.CountriesOnMovies",
+    "label": "Create table \"CountriesOnMovies\"",
+    "summary": "Creates table \"CountriesOnMovies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CountriesOnMovies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CountriesOnMovies\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CountriesOnMovies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CountriesOnMovies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CountriesOnMovies\"",
+        "sql": "CREATE TABLE \"public\".\"CountriesOnMovies\" (\n  \"assignedAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"countryId\" text NOT NULL,\n  \"movieId\" text NOT NULL,\n  PRIMARY KEY (\"movieId\", \"countryId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CountriesOnMovies\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"CountriesOnMovies\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CountriesOnMovies\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Directors",
+    "label": "Create table \"Directors\"",
+    "summary": "Creates table \"Directors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Directors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Directors\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Directors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Directors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Directors\"",
+        "sql": "CREATE TABLE \"public\".\"Directors\" (\n  \"bornDate\" timestamp(3) NOT NULL,\n  \"deadDate\" timestamp(3),\n  \"genderId\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"lastName\" character varying(100) NOT NULL,\n  \"name\" character varying(100) NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Directors\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Directors\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Directors\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Genders",
+    "label": "Create table \"Genders\"",
+    "summary": "Creates table \"Genders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Genders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Genders\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Genders\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Genders\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Genders\"",
+        "sql": "CREATE TABLE \"public\".\"Genders\" (\n  \"id\" text NOT NULL,\n  \"name\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Genders\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Genders\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Genders\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Genres",
+    "label": "Create table \"Genres\"",
+    "summary": "Creates table \"Genres\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Genres"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Genres\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Genres\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Genres\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Genres\"",
+        "sql": "CREATE TABLE \"public\".\"Genres\" (\n  \"id\" text NOT NULL,\n  \"name\" character varying(100) NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Genres\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Genres\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Genres\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.GenresOnMovies",
+    "label": "Create table \"GenresOnMovies\"",
+    "summary": "Creates table \"GenresOnMovies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "GenresOnMovies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"GenresOnMovies\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GenresOnMovies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"GenresOnMovies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"GenresOnMovies\"",
+        "sql": "CREATE TABLE \"public\".\"GenresOnMovies\" (\n  \"assignedAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"genreId\" text NOT NULL,\n  \"movieId\" text NOT NULL,\n  PRIMARY KEY (\"movieId\", \"genreId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"GenresOnMovies\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"GenresOnMovies\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"GenresOnMovies\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Movies",
+    "label": "Create table \"Movies\"",
+    "summary": "Creates table \"Movies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Movies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Movies\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Movies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Movies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Movies\"",
+        "sql": "CREATE TABLE \"public\".\"Movies\" (\n  \"description\" character varying(300),\n  \"id\" text NOT NULL,\n  \"name\" character varying(150) NOT NULL,\n  \"releaseYear\" int4 NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Movies\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Movies\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Movies\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Sessions",
+    "label": "Create table \"Sessions\"",
+    "summary": "Creates table \"Sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Sessions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Sessions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Sessions\"",
+        "sql": "CREATE TABLE \"public\".\"Sessions\" (\n  \"createdAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamp(3) NOT NULL,\n  \"id\" text NOT NULL,\n  \"token\" text NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Sessions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Sessions\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Sessions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Users",
+    "label": "Create table \"Users\"",
+    "summary": "Creates table \"Users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Users\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Users\"",
+        "sql": "CREATE TABLE \"public\".\"Users\" (\n  \"email\" character varying(50) NOT NULL,\n  \"id\" text NOT NULL,\n  \"name\" character varying(25),\n  \"password\" text NOT NULL,\n  \"username\" character varying(50) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Users\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Users\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Users\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.Actors.Actors_id_key",
+    "label": "Create index \"Actors_id_key\" on \"Actors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Actors_id_key",
+        "table": "Actors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Actors_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Actors_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Actors_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Actors_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Actors_id_key\" ON \"public\".\"Actors\" (\"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Actors_id_key\" exists on \"Actors\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Actors_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"Actors\"",
+          "btree",
+          "[\"id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Actors.Actors_name_lastName_userId_key",
+    "label": "Create index \"Actors_name_lastName_userId_key\" on \"Actors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Actors_name_lastName_userId_key",
+        "table": "Actors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Actors_name_lastName_userId_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Actors_name_lastName_userId_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Actors_name_lastName_userId_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Actors_name_lastName_userId_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Actors_name_lastName_userId_key\" ON \"public\".\"Actors\" (\"name\", \"lastName\", \"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Actors_name_lastName_userId_key\" exists on \"Actors\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Actors_name_lastName_userId_key\"",
+          "i",
+          "I",
+          "\"public\".\"Actors\"",
+          "btree",
+          "[\"name\",\"lastName\",\"userId\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Countries.Countries_alpha2_key",
+    "label": "Create index \"Countries_alpha2_key\" on \"Countries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Countries_alpha2_key",
+        "table": "Countries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Countries_alpha2_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_alpha2_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Countries_alpha2_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Countries_alpha2_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Countries_alpha2_key\" ON \"public\".\"Countries\" (\"alpha2\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Countries_alpha2_key\" exists on \"Countries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_alpha2_key\"",
+          "i",
+          "I",
+          "\"public\".\"Countries\"",
+          "btree",
+          "[\"alpha2\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Countries.Countries_alpha3_key",
+    "label": "Create index \"Countries_alpha3_key\" on \"Countries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Countries_alpha3_key",
+        "table": "Countries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Countries_alpha3_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_alpha3_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Countries_alpha3_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Countries_alpha3_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Countries_alpha3_key\" ON \"public\".\"Countries\" (\"alpha3\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Countries_alpha3_key\" exists on \"Countries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_alpha3_key\"",
+          "i",
+          "I",
+          "\"public\".\"Countries\"",
+          "btree",
+          "[\"alpha3\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Countries.Countries_id_key",
+    "label": "Create index \"Countries_id_key\" on \"Countries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Countries_id_key",
+        "table": "Countries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Countries_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Countries_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Countries_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Countries_id_key\" ON \"public\".\"Countries\" (\"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Countries_id_key\" exists on \"Countries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"Countries\"",
+          "btree",
+          "[\"id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Countries.Countries_name_key",
+    "label": "Create index \"Countries_name_key\" on \"Countries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Countries_name_key",
+        "table": "Countries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Countries_name_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_name_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Countries_name_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Countries_name_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Countries_name_key\" ON \"public\".\"Countries\" (\"name\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Countries_name_key\" exists on \"Countries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_name_key\"",
+          "i",
+          "I",
+          "\"public\".\"Countries\"",
+          "btree",
+          "[\"name\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Countries.Countries_officialName_key",
+    "label": "Create index \"Countries_officialName_key\" on \"Countries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Countries_officialName_key",
+        "table": "Countries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Countries_officialName_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_officialName_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Countries_officialName_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Countries_officialName_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Countries_officialName_key\" ON \"public\".\"Countries\" (\"officialName\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Countries_officialName_key\" exists on \"Countries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Countries_officialName_key\"",
+          "i",
+          "I",
+          "\"public\".\"Countries\"",
+          "btree",
+          "[\"officialName\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Directors.Directors_id_key",
+    "label": "Create index \"Directors_id_key\" on \"Directors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Directors_id_key",
+        "table": "Directors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Directors_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Directors_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Directors_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Directors_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Directors_id_key\" ON \"public\".\"Directors\" (\"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Directors_id_key\" exists on \"Directors\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Directors_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"Directors\"",
+          "btree",
+          "[\"id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Directors.Directors_name_lastName_userId_key",
+    "label": "Create index \"Directors_name_lastName_userId_key\" on \"Directors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Directors_name_lastName_userId_key",
+        "table": "Directors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Directors_name_lastName_userId_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Directors_name_lastName_userId_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Directors_name_lastName_userId_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Directors_name_lastName_userId_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Directors_name_lastName_userId_key\" ON \"public\".\"Directors\" (\"name\", \"lastName\", \"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Directors_name_lastName_userId_key\" exists on \"Directors\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Directors_name_lastName_userId_key\"",
+          "i",
+          "I",
+          "\"public\".\"Directors\"",
+          "btree",
+          "[\"name\",\"lastName\",\"userId\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Genders.Genders_id_key",
+    "label": "Create index \"Genders_id_key\" on \"Genders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Genders_id_key",
+        "table": "Genders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Genders_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Genders_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Genders_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Genders_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Genders_id_key\" ON \"public\".\"Genders\" (\"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Genders_id_key\" exists on \"Genders\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Genders_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"Genders\"",
+          "btree",
+          "[\"id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Genders.Genders_name_key",
+    "label": "Create index \"Genders_name_key\" on \"Genders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Genders_name_key",
+        "table": "Genders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Genders_name_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Genders_name_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Genders_name_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Genders_name_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Genders_name_key\" ON \"public\".\"Genders\" (\"name\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Genders_name_key\" exists on \"Genders\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Genders_name_key\"",
+          "i",
+          "I",
+          "\"public\".\"Genders\"",
+          "btree",
+          "[\"name\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Genres.Genres_id_key",
+    "label": "Create index \"Genres_id_key\" on \"Genres\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Genres_id_key",
+        "table": "Genres"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Genres_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Genres_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Genres_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Genres_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Genres_id_key\" ON \"public\".\"Genres\" (\"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Genres_id_key\" exists on \"Genres\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Genres_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"Genres\"",
+          "btree",
+          "[\"id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Genres.Genres_name_key",
+    "label": "Create index \"Genres_name_key\" on \"Genres\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Genres_name_key",
+        "table": "Genres"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Genres_name_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Genres_name_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Genres_name_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Genres_name_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Genres_name_key\" ON \"public\".\"Genres\" (\"name\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Genres_name_key\" exists on \"Genres\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Genres_name_key\"",
+          "i",
+          "I",
+          "\"public\".\"Genres\"",
+          "btree",
+          "[\"name\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Movies.Movies_id_key",
+    "label": "Create index \"Movies_id_key\" on \"Movies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Movies_id_key",
+        "table": "Movies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Movies_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Movies_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Movies_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Movies_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Movies_id_key\" ON \"public\".\"Movies\" (\"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Movies_id_key\" exists on \"Movies\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Movies_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"Movies\"",
+          "btree",
+          "[\"id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Sessions.Sessions_token_key",
+    "label": "Create index \"Sessions_token_key\" on \"Sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Sessions_token_key",
+        "table": "Sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Sessions_token_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Sessions_token_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Sessions_token_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Sessions_token_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Sessions_token_key\" ON \"public\".\"Sessions\" (\"token\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Sessions_token_key\" exists on \"Sessions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Sessions_token_key\"",
+          "i",
+          "I",
+          "\"public\".\"Sessions\"",
+          "btree",
+          "[\"token\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Sessions.Sessions_userId_idx",
+    "label": "Create index \"Sessions_userId_idx\" on \"Sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Sessions_userId_idx",
+        "table": "Sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Sessions_userId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Sessions_userId_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Sessions_userId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Sessions_userId_idx\"",
+        "sql": "CREATE INDEX \"Sessions_userId_idx\" ON \"public\".\"Sessions\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Sessions_userId_idx\" exists on \"Sessions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Sessions_userId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"Sessions\"",
+          "btree",
+          "[\"userId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Users.Users_email_key",
+    "label": "Create index \"Users_email_key\" on \"Users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Users_email_key",
+        "table": "Users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Users_email_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Users_email_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Users_email_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Users_email_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Users_email_key\" ON \"public\".\"Users\" (\"email\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Users_email_key\" exists on \"Users\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Users_email_key\"",
+          "i",
+          "I",
+          "\"public\".\"Users\"",
+          "btree",
+          "[\"email\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Users.Users_id_key",
+    "label": "Create index \"Users_id_key\" on \"Users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Users_id_key",
+        "table": "Users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Users_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Users_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Users_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Users_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Users_id_key\" ON \"public\".\"Users\" (\"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Users_id_key\" exists on \"Users\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Users_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"Users\"",
+          "btree",
+          "[\"id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Users.Users_username_key",
+    "label": "Create index \"Users_username_key\" on \"Users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Users_username_key",
+        "table": "Users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Users_username_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Users_username_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Users_username_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Users_username_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Users_username_key\" ON \"public\".\"Users\" (\"username\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Users_username_key\" exists on \"Users\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Users_username_key\"",
+          "i",
+          "I",
+          "\"public\".\"Users\"",
+          "btree",
+          "[\"username\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Actors.Actors_genderId_fkey",
+    "label": "Add foreign key \"Actors_genderId_fkey\" on \"Actors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Actors_genderId_fkey",
+        "table": "Actors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Actors_genderId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Actors_genderId_fkey",
+          "public",
+          "\"public\".\"Actors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Actors_genderId_fkey\" on \"Actors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Actors_genderId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Actors\"\nADD CONSTRAINT \"Actors_genderId_fkey\"\nFOREIGN KEY (\"genderId\")\nREFERENCES \"public\".\"Genders\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Actors_genderId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Actors_genderId_fkey",
+          "public",
+          "\"public\".\"Actors\"",
+          "f",
+          "[\"genderId\"]",
+          "\"public\".\"Genders\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Actors.Actors_userId_fkey",
+    "label": "Add foreign key \"Actors_userId_fkey\" on \"Actors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Actors_userId_fkey",
+        "table": "Actors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Actors_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Actors_userId_fkey",
+          "public",
+          "\"public\".\"Actors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Actors_userId_fkey\" on \"Actors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Actors_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Actors\"\nADD CONSTRAINT \"Actors_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"Users\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Actors_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Actors_userId_fkey",
+          "public",
+          "\"public\".\"Actors\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"Users\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CountriesOnActors.CountriesOnActors_actorId_fkey",
+    "label": "Add foreign key \"CountriesOnActors_actorId_fkey\" on \"CountriesOnActors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CountriesOnActors_actorId_fkey",
+        "table": "CountriesOnActors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CountriesOnActors_actorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CountriesOnActors_actorId_fkey",
+          "public",
+          "\"public\".\"CountriesOnActors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CountriesOnActors_actorId_fkey\" on \"CountriesOnActors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CountriesOnActors_actorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CountriesOnActors\"\nADD CONSTRAINT \"CountriesOnActors_actorId_fkey\"\nFOREIGN KEY (\"actorId\")\nREFERENCES \"public\".\"Actors\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CountriesOnActors_actorId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CountriesOnActors_actorId_fkey",
+          "public",
+          "\"public\".\"CountriesOnActors\"",
+          "f",
+          "[\"actorId\"]",
+          "\"public\".\"Actors\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CountriesOnActors.CountriesOnActors_countryId_fkey",
+    "label": "Add foreign key \"CountriesOnActors_countryId_fkey\" on \"CountriesOnActors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CountriesOnActors_countryId_fkey",
+        "table": "CountriesOnActors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CountriesOnActors_countryId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CountriesOnActors_countryId_fkey",
+          "public",
+          "\"public\".\"CountriesOnActors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CountriesOnActors_countryId_fkey\" on \"CountriesOnActors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CountriesOnActors_countryId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CountriesOnActors\"\nADD CONSTRAINT \"CountriesOnActors_countryId_fkey\"\nFOREIGN KEY (\"countryId\")\nREFERENCES \"public\".\"Countries\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CountriesOnActors_countryId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CountriesOnActors_countryId_fkey",
+          "public",
+          "\"public\".\"CountriesOnActors\"",
+          "f",
+          "[\"countryId\"]",
+          "\"public\".\"Countries\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CountriesOnDirectors.CountriesOnDirectors_countryId_fkey",
+    "label": "Add foreign key \"CountriesOnDirectors_countryId_fkey\" on \"CountriesOnDirectors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CountriesOnDirectors_countryId_fkey",
+        "table": "CountriesOnDirectors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CountriesOnDirectors_countryId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CountriesOnDirectors_countryId_fkey",
+          "public",
+          "\"public\".\"CountriesOnDirectors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CountriesOnDirectors_countryId_fkey\" on \"CountriesOnDirectors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CountriesOnDirectors_countryId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CountriesOnDirectors\"\nADD CONSTRAINT \"CountriesOnDirectors_countryId_fkey\"\nFOREIGN KEY (\"countryId\")\nREFERENCES \"public\".\"Countries\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CountriesOnDirectors_countryId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CountriesOnDirectors_countryId_fkey",
+          "public",
+          "\"public\".\"CountriesOnDirectors\"",
+          "f",
+          "[\"countryId\"]",
+          "\"public\".\"Countries\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CountriesOnDirectors.CountriesOnDirectors_directorId_fkey",
+    "label": "Add foreign key \"CountriesOnDirectors_directorId_fkey\" on \"CountriesOnDirectors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CountriesOnDirectors_directorId_fkey",
+        "table": "CountriesOnDirectors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CountriesOnDirectors_directorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CountriesOnDirectors_directorId_fkey",
+          "public",
+          "\"public\".\"CountriesOnDirectors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CountriesOnDirectors_directorId_fkey\" on \"CountriesOnDirectors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CountriesOnDirectors_directorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CountriesOnDirectors\"\nADD CONSTRAINT \"CountriesOnDirectors_directorId_fkey\"\nFOREIGN KEY (\"directorId\")\nREFERENCES \"public\".\"Directors\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CountriesOnDirectors_directorId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CountriesOnDirectors_directorId_fkey",
+          "public",
+          "\"public\".\"CountriesOnDirectors\"",
+          "f",
+          "[\"directorId\"]",
+          "\"public\".\"Directors\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CountriesOnMovies.CountriesOnMovies_countryId_fkey",
+    "label": "Add foreign key \"CountriesOnMovies_countryId_fkey\" on \"CountriesOnMovies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CountriesOnMovies_countryId_fkey",
+        "table": "CountriesOnMovies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CountriesOnMovies_countryId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CountriesOnMovies_countryId_fkey",
+          "public",
+          "\"public\".\"CountriesOnMovies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CountriesOnMovies_countryId_fkey\" on \"CountriesOnMovies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CountriesOnMovies_countryId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CountriesOnMovies\"\nADD CONSTRAINT \"CountriesOnMovies_countryId_fkey\"\nFOREIGN KEY (\"countryId\")\nREFERENCES \"public\".\"Countries\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CountriesOnMovies_countryId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CountriesOnMovies_countryId_fkey",
+          "public",
+          "\"public\".\"CountriesOnMovies\"",
+          "f",
+          "[\"countryId\"]",
+          "\"public\".\"Countries\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CountriesOnMovies.CountriesOnMovies_movieId_fkey",
+    "label": "Add foreign key \"CountriesOnMovies_movieId_fkey\" on \"CountriesOnMovies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CountriesOnMovies_movieId_fkey",
+        "table": "CountriesOnMovies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CountriesOnMovies_movieId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CountriesOnMovies_movieId_fkey",
+          "public",
+          "\"public\".\"CountriesOnMovies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CountriesOnMovies_movieId_fkey\" on \"CountriesOnMovies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CountriesOnMovies_movieId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CountriesOnMovies\"\nADD CONSTRAINT \"CountriesOnMovies_movieId_fkey\"\nFOREIGN KEY (\"movieId\")\nREFERENCES \"public\".\"Movies\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CountriesOnMovies_movieId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CountriesOnMovies_movieId_fkey",
+          "public",
+          "\"public\".\"CountriesOnMovies\"",
+          "f",
+          "[\"movieId\"]",
+          "\"public\".\"Movies\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Directors.Directors_genderId_fkey",
+    "label": "Add foreign key \"Directors_genderId_fkey\" on \"Directors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Directors_genderId_fkey",
+        "table": "Directors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Directors_genderId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Directors_genderId_fkey",
+          "public",
+          "\"public\".\"Directors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Directors_genderId_fkey\" on \"Directors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Directors_genderId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Directors\"\nADD CONSTRAINT \"Directors_genderId_fkey\"\nFOREIGN KEY (\"genderId\")\nREFERENCES \"public\".\"Genders\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Directors_genderId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Directors_genderId_fkey",
+          "public",
+          "\"public\".\"Directors\"",
+          "f",
+          "[\"genderId\"]",
+          "\"public\".\"Genders\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Directors.Directors_userId_fkey",
+    "label": "Add foreign key \"Directors_userId_fkey\" on \"Directors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Directors_userId_fkey",
+        "table": "Directors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Directors_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Directors_userId_fkey",
+          "public",
+          "\"public\".\"Directors\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Directors_userId_fkey\" on \"Directors\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Directors_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Directors\"\nADD CONSTRAINT \"Directors_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"Users\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Directors_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Directors_userId_fkey",
+          "public",
+          "\"public\".\"Directors\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"Users\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Genres.Genres_userId_fkey",
+    "label": "Add foreign key \"Genres_userId_fkey\" on \"Genres\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Genres_userId_fkey",
+        "table": "Genres"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Genres_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Genres_userId_fkey",
+          "public",
+          "\"public\".\"Genres\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Genres_userId_fkey\" on \"Genres\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Genres_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Genres\"\nADD CONSTRAINT \"Genres_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"Users\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Genres_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Genres_userId_fkey",
+          "public",
+          "\"public\".\"Genres\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"Users\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.GenresOnMovies.GenresOnMovies_genreId_fkey",
+    "label": "Add foreign key \"GenresOnMovies_genreId_fkey\" on \"GenresOnMovies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "GenresOnMovies_genreId_fkey",
+        "table": "GenresOnMovies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"GenresOnMovies_genreId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GenresOnMovies_genreId_fkey",
+          "public",
+          "\"public\".\"GenresOnMovies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"GenresOnMovies_genreId_fkey\" on \"GenresOnMovies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"GenresOnMovies_genreId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"GenresOnMovies\"\nADD CONSTRAINT \"GenresOnMovies_genreId_fkey\"\nFOREIGN KEY (\"genreId\")\nREFERENCES \"public\".\"Genres\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"GenresOnMovies_genreId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "GenresOnMovies_genreId_fkey",
+          "public",
+          "\"public\".\"GenresOnMovies\"",
+          "f",
+          "[\"genreId\"]",
+          "\"public\".\"Genres\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.GenresOnMovies.GenresOnMovies_movieId_fkey",
+    "label": "Add foreign key \"GenresOnMovies_movieId_fkey\" on \"GenresOnMovies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "GenresOnMovies_movieId_fkey",
+        "table": "GenresOnMovies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"GenresOnMovies_movieId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GenresOnMovies_movieId_fkey",
+          "public",
+          "\"public\".\"GenresOnMovies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"GenresOnMovies_movieId_fkey\" on \"GenresOnMovies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"GenresOnMovies_movieId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"GenresOnMovies\"\nADD CONSTRAINT \"GenresOnMovies_movieId_fkey\"\nFOREIGN KEY (\"movieId\")\nREFERENCES \"public\".\"Movies\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"GenresOnMovies_movieId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "GenresOnMovies_movieId_fkey",
+          "public",
+          "\"public\".\"GenresOnMovies\"",
+          "f",
+          "[\"movieId\"]",
+          "\"public\".\"Movies\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Movies.Movies_userId_fkey",
+    "label": "Add foreign key \"Movies_userId_fkey\" on \"Movies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Movies_userId_fkey",
+        "table": "Movies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Movies_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Movies_userId_fkey",
+          "public",
+          "\"public\".\"Movies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Movies_userId_fkey\" on \"Movies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Movies_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Movies\"\nADD CONSTRAINT \"Movies_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"Users\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Movies_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Movies_userId_fkey",
+          "public",
+          "\"public\".\"Movies\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"Users\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Sessions.Sessions_userId_fkey",
+    "label": "Add foreign key \"Sessions_userId_fkey\" on \"Sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Sessions_userId_fkey",
+        "table": "Sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Sessions_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Sessions_userId_fkey",
+          "public",
+          "\"public\".\"Sessions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Sessions_userId_fkey\" on \"Sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Sessions_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Sessions\"\nADD CONSTRAINT \"Sessions_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"Users\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Sessions_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Sessions_userId_fkey",
+          "public",
+          "\"public\".\"Sessions\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"Users\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  }
+]

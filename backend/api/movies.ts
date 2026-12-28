@@ -10,21 +10,25 @@ import {
 } from '@ts-types/api'
 import { HTTP_STATUS, MOVIE_ERROR_MESSAGES, PRISMA_ERROR_CODES } from '@ts/constants'
 import {
+  assertRecordFound,
   parseApiErrorToHttpError,
   parseCountriesToRelations,
-  parseIdStringToArray
+  parseIdStringToArray,
+  parseRowsToNestedCreate
 } from '@ts/parsers'
 
 import prismaInstance from '../prisma'
 
-const MOVIE_INCLUDE_RELATIONS = {
-  countries: { include: { country: true } },
-  genres: { include: { genre: true } }
-} as const
+/** Movies query that brings each movie with its related countries and genres */
+const moviesWithRelations = () =>
+  prismaInstance.orm.public.Movies.include('countries', _link => _link.include('country')).include(
+    'genres',
+    _link => _link.include('genre')
+  )
 
 /** Flattens a movie's `countries` and `genres` join records into plain model arrays
  *
- * @param _movie - A movie fetched with `MOVIE_INCLUDE_RELATIONS`
+ * @param _movie - A movie fetched with `moviesWithRelations`
  * @returns The same movie with `countries` as `CountriesModel[]` and `genres` as `GenresModel[]`
  */
 const flattenMovieRelations = <
@@ -51,9 +55,9 @@ const assertGenresOwnedByUser = async (_genreIds: string[], _loggedUserId: strin
     return
   }
 
-  const ownedGenres = await prismaInstance.genres.count({
-    where: { id: { in: _genreIds }, userId: _loggedUserId }
-  })
+  const { ownedGenres } = await prismaInstance.orm.public.Genres.where({ userId: _loggedUserId })
+    .where(_genre => _genre.id.in(_genreIds))
+    .aggregate(_aggregate => ({ ownedGenres: _aggregate.count() }))
 
   if (ownedGenres !== _genreIds.length) {
     throw new HttpError(HTTP_STATUS.BAD_REQUEST, MOVIE_ERROR_MESSAGES.INVALID_GENRES)
@@ -62,8 +66,7 @@ const assertGenresOwnedByUser = async (_genreIds: string[], _loggedUserId: strin
 
 /** Movie specific messages for the Prisma errors of a movie write */
 const MOVIE_WRITE_ERRORS = {
-  [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: MOVIE_ERROR_MESSAGES.INVALID_RELATIONS,
-  [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: MOVIE_ERROR_MESSAGES.NOT_FOUND
+  [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: MOVIE_ERROR_MESSAGES.INVALID_RELATIONS
 }
 
 /** `[GET]` function for registered movies, including their related countries and genres
@@ -73,10 +76,7 @@ const MOVIE_WRITE_ERRORS = {
  */
 export const getMovieList: GetMany<string, MovieWithRelationsModel> = async _loggedUserId => {
   try {
-    const movieList = await prismaInstance.movies.findMany({
-      include: MOVIE_INCLUDE_RELATIONS,
-      where: { userId: _loggedUserId }
-    })
+    const movieList = await moviesWithRelations().where({ userId: _loggedUserId }).all()
 
     return movieList.map(flattenMovieRelations)
   } catch (_getMovieListError) {
@@ -97,10 +97,9 @@ export const getMovieWithRelations: GetOne<
   MovieWithRelationsModel
 > = async ({ loggedUserId, movieId }) => {
   try {
-    const movieWithRelations = await prismaInstance.movies.findUnique({
-      include: MOVIE_INCLUDE_RELATIONS,
-      where: { id: movieId, userId: loggedUserId }
-    })
+    const movieWithRelations = await moviesWithRelations()
+      .where({ id: movieId, userId: loggedUserId })
+      .first()
 
     if (!movieWithRelations) {
       throw new HttpError(HTTP_STATUS.NOT_FOUND, MOVIE_ERROR_MESSAGES.NOT_FOUND)
@@ -129,14 +128,11 @@ export const createMovie: CreateOrUpdateOne<
   try {
     await assertGenresOwnedByUser(genreIds, loggedUserId)
 
-    const createdMovie = await prismaInstance.movies.create({
-      data: {
-        ...movieData,
-        countries: { create: parsedCountries },
-        genres: { create: parsedGenres },
-        userId: loggedUserId
-      },
-      include: MOVIE_INCLUDE_RELATIONS
+    const createdMovie = await moviesWithRelations().create({
+      ...movieData,
+      countries: _countries => parseRowsToNestedCreate(_countries, parsedCountries),
+      genres: _genres => parseRowsToNestedCreate(_genres, parsedGenres),
+      userId: loggedUserId
     })
 
     return flattenMovieRelations(createdMovie)
@@ -164,25 +160,21 @@ export const updateMovie: CreateOrUpdateOne<
   try {
     await assertGenresOwnedByUser(genreIds, loggedUserId)
 
-    const [, , updatedMovie] = await prismaInstance.$transaction([
-      prismaInstance.genresOnMovies.deleteMany({
-        where: { movie: { userId: loggedUserId }, movieId }
-      }),
-      prismaInstance.countriesOnMovies.deleteMany({
-        where: { movie: { userId: loggedUserId }, movieId }
-      }),
-      prismaInstance.movies.update({
-        data: {
-          ...dataToUpdate,
-          countries: { create: parsedCountries },
-          genres: { create: parsedGenres }
-        },
-        include: MOVIE_INCLUDE_RELATIONS,
-        where: { id: movieId, userId: loggedUserId }
+    const updatedMovie = await moviesWithRelations()
+      .where({ id: movieId, userId: loggedUserId })
+      .updateFirst({
+        ...dataToUpdate,
+        countries: _countries => [
+          _countries.where({ movieId }).deleteAll(),
+          ...parseRowsToNestedCreate(_countries, parsedCountries)
+        ],
+        genres: _genres => [
+          _genres.where({ movieId }).deleteAll(),
+          ...parseRowsToNestedCreate(_genres, parsedGenres)
+        ]
       })
-    ])
 
-    return flattenMovieRelations(updatedMovie)
+    return flattenMovieRelations(assertRecordFound(updatedMovie, MOVIE_ERROR_MESSAGES.NOT_FOUND))
   } catch (_updateMovieError) {
     throw parseApiErrorToHttpError(_updateMovieError, '[PATCH /api/movies]', MOVIE_WRITE_ERRORS)
   }
@@ -201,12 +193,15 @@ export const deleteMovie: DeleteOne<{ loggedUserId: string; movieId: string }> =
   movieId
 }) => {
   try {
-    await prismaInstance.movies.delete({ where: { id: movieId, userId: loggedUserId } })
+    const deletedMovie = await prismaInstance.orm.public.Movies.where({
+      id: movieId,
+      userId: loggedUserId
+    }).deleteFirst()
+
+    assertRecordFound(deletedMovie, MOVIE_ERROR_MESSAGES.NOT_FOUND)
 
     return true
   } catch (_deleteMovieError) {
-    throw parseApiErrorToHttpError(_deleteMovieError, '[DELETE /api/movies]', {
-      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: MOVIE_ERROR_MESSAGES.NOT_FOUND
-    })
+    throw parseApiErrorToHttpError(_deleteMovieError, '[DELETE /api/movies]')
   }
 }

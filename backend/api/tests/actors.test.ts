@@ -2,9 +2,7 @@ import { HttpError } from '@ts-types/api'
 import { ACTOR_ERROR_MESSAGES, HTTP_STATUS } from '@ts/constants'
 import { actorMocks, countryMocks } from '@ts/mocks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mockReset } from 'vitest-mock-extended'
 
-import prisma from '../../prisma'
 import {
   createActor,
   deleteActor,
@@ -12,24 +10,23 @@ import {
   getActorWithCountries,
   updateActor
 } from '../actors'
+import { prismaMock, resetPrismaMock } from '../mocks/prisma'
 
 vi.mock('../../prisma', () => import('../mocks/prisma'))
 
-const mockedPrisma = vi.mocked(prisma, { deep: true })
-
 beforeEach(() => {
-  mockReset(mockedPrisma)
+  resetPrismaMock()
 })
 
 describe('createActor', () => {
   it('creates an actor for the logged user, splitting the countries string into related records', async () => {
     const [actor] = actorMocks
     const [country] = countryMocks
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.actors.create.mockResolvedValue({
+    prismaMock.Actors.first.mockResolvedValue(null)
+    prismaMock.Actors.create.mockResolvedValue({
       ...actor,
       countries: [{ actorId: actor.id, country, countryId: country.id }]
-    } as never)
+    })
 
     const result = await createActor({
       bornDate: actor.bornDate,
@@ -42,19 +39,17 @@ describe('createActor', () => {
       name: actor.name
     })
 
-    expect(mockedPrisma.actors.findUnique).toHaveBeenCalledWith({
+    expect(prismaMock.Actors.first).toHaveBeenCalledWith({
       where: {
-        name_lastName_userId: {
-          lastName: actor.lastName,
-          name: actor.name,
-          userId: actor.userId
-        }
+        lastName: actor.lastName,
+        name: actor.name,
+        userId: actor.userId
       }
     })
-    expect(mockedPrisma.actors.create).toHaveBeenCalledWith({
+    expect(prismaMock.Actors.create).toHaveBeenCalledWith({
       data: {
         bornDate: actor.bornDate,
-        countries: { create: [{ countryId: 'country-1' }, { countryId: 'country-2' }] },
+        countries: [{ create: [{ countryId: 'country-1' }, { countryId: 'country-2' }] }],
         deadDate: actor.deadDate,
         genderId: actor.genderId,
         id: actor.id,
@@ -70,15 +65,13 @@ describe('createActor', () => {
   it("is not blocked by another user's actor with the same name/lastName", async () => {
     const [actor, otherActor] = actorMocks
     const otherUsersActor = { ...actor, id: 'other-id', userId: otherActor.userId }
-    mockedPrisma.actors.findUnique.mockImplementation((({
-      where
-    }: {
-      where: { name_lastName_userId: { userId: string } }
-    }) =>
-      Promise.resolve(
-        where.name_lastName_userId.userId === otherUsersActor.userId ? otherUsersActor : null
-      )) as never)
-    mockedPrisma.actors.create.mockResolvedValue({ ...actor, countries: [] } as never)
+    prismaMock.Actors.first.mockImplementation(({ where }: { where: { userId: string } }) =>
+      Promise.resolve(where.userId === otherUsersActor.userId ? otherUsersActor : null)
+    )
+    prismaMock.Actors.create.mockResolvedValue({
+      ...actor,
+      countries: []
+    })
 
     await expect(
       createActor({
@@ -92,13 +85,16 @@ describe('createActor', () => {
         name: actor.name
       })
     ).resolves.toEqual({ ...actor, countries: [] })
-    expect(mockedPrisma.actors.create).toHaveBeenCalled()
+    expect(prismaMock.Actors.create).toHaveBeenCalled()
   })
 
   it('creates an actor with no related countries when countries is empty', async () => {
     const [actor] = actorMocks
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.actors.create.mockResolvedValue({ ...actor, countries: [] } as never)
+    prismaMock.Actors.first.mockResolvedValue(null)
+    prismaMock.Actors.create.mockResolvedValue({
+      ...actor,
+      countries: []
+    })
 
     await createActor({
       bornDate: actor.bornDate,
@@ -111,15 +107,15 @@ describe('createActor', () => {
       name: actor.name
     })
 
-    expect(mockedPrisma.actors.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ countries: { create: [] } }) })
+    expect(prismaMock.Actors.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ countries: [] }) })
     )
   })
 
   it('rejects with a 409 HttpError and never creates when the name/lastName combination is already taken', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const [actor] = actorMocks
-    mockedPrisma.actors.findUnique.mockResolvedValue(actor)
+    prismaMock.Actors.first.mockResolvedValue(actor)
 
     await expect(
       createActor({
@@ -133,14 +129,14 @@ describe('createActor', () => {
         name: actor.name
       })
     ).rejects.toEqual(new HttpError(HTTP_STATUS.CONFLICT, 'Name already used'))
-    expect(mockedPrisma.actors.create).not.toHaveBeenCalled()
+    expect(prismaMock.Actors.create).not.toHaveBeenCalled()
   })
 
   it('wraps a rejection from actors.create into a 500 HttpError carrying the original message', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const [actor] = actorMocks
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.actors.create.mockRejectedValue(new Error('unique constraint failed'))
+    prismaMock.Actors.first.mockResolvedValue(null)
+    prismaMock.Actors.create.mockRejectedValue(new Error('unique constraint failed'))
 
     await expect(
       createActor({
@@ -156,10 +152,10 @@ describe('createActor', () => {
     ).rejects.toEqual(new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'unique constraint failed'))
   })
 
-  it('wraps a non-Error rejection from actors.findUnique into a 500 HttpError with the stringified value', async () => {
+  it('wraps a non-Error rejection from actors.first into a 500 HttpError with the stringified value', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const [actor] = actorMocks
-    mockedPrisma.actors.findUnique.mockRejectedValue('connection refused')
+    prismaMock.Actors.first.mockRejectedValue('connection refused')
 
     await expect(
       createActor({
@@ -179,7 +175,7 @@ describe('createActor', () => {
 describe('getActorsList', () => {
   it('returns only the actors owned by the logged user', async () => {
     const [country] = countryMocks
-    mockedPrisma.actors.findMany.mockResolvedValue(
+    prismaMock.Actors.all.mockResolvedValue(
       actorMocks.map(actor => ({
         ...actor,
         countries: [{ actorId: actor.id, country, countryId: country.id }]
@@ -188,7 +184,7 @@ describe('getActorsList', () => {
 
     const result = await getActorsList(actorMocks[0].userId)
 
-    expect(mockedPrisma.actors.findMany).toHaveBeenCalledWith({
+    expect(prismaMock.Actors.all).toHaveBeenCalledWith({
       include: { countries: { include: { country: true } } },
       where: { userId: actorMocks[0].userId }
     })
@@ -197,7 +193,7 @@ describe('getActorsList', () => {
 
   it('wraps a rejection from actors.findMany into a 500 HttpError carrying the original message', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockedPrisma.actors.findMany.mockRejectedValue(new Error('connection lost'))
+    prismaMock.Actors.all.mockRejectedValue(new Error('connection lost'))
 
     await expect(getActorsList(actorMocks[0].userId)).rejects.toEqual(
       new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'connection lost')
@@ -209,14 +205,14 @@ describe('getActorWithCountries', () => {
   it('returns the actor flattening its countries and scopes the query to the logged user', async () => {
     const [actor] = actorMocks
     const [country] = countryMocks
-    mockedPrisma.actors.findUnique.mockResolvedValue({
+    prismaMock.Actors.first.mockResolvedValue({
       ...actor,
       countries: [{ actorId: actor.id, country, countryId: country.id }]
-    } as never)
+    })
 
     const result = await getActorWithCountries({ actorId: actor.id, loggedUserId: actor.userId })
 
-    expect(mockedPrisma.actors.findUnique).toHaveBeenCalledWith({
+    expect(prismaMock.Actors.first).toHaveBeenCalledWith({
       include: { countries: { include: { country: true } } },
       where: { id: actor.id, userId: actor.userId }
     })
@@ -225,7 +221,7 @@ describe('getActorWithCountries', () => {
 
   it('rejects with a 404 HttpError when the actor does not exist or belongs to another user', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
+    prismaMock.Actors.first.mockResolvedValue(null)
 
     await expect(
       getActorWithCountries({ actorId: 'missing', loggedUserId: actorMocks[0].userId })
@@ -234,7 +230,7 @@ describe('getActorWithCountries', () => {
 
   it('wraps a prisma rejection into a 500 HttpError carrying the original message', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockedPrisma.actors.findUnique.mockRejectedValue(new Error('db down'))
+    prismaMock.Actors.first.mockRejectedValue(new Error('db down'))
 
     await expect(
       getActorWithCountries({ actorId: 'x', loggedUserId: actorMocks[0].userId })
@@ -256,28 +252,24 @@ describe('updateActor', () => {
     ...overrides
   })
 
-  it('replaces countries and updates the actor in a single transaction scoped to the owner', async () => {
-    const deleteResult = { count: 1 }
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.countriesOnActors.deleteMany.mockReturnValue(deleteResult as never)
-    mockedPrisma.actors.update.mockReturnValue(actor as never)
+  it('replaces countries and updates the actor in a single write scoped to the owner', async () => {
+    prismaMock.Actors.first.mockResolvedValue(null)
     const [country] = countryMocks
     const updated = {
       ...actor,
       countries: [{ actorId: actor.id, country, countryId: country.id }]
     }
-    mockedPrisma.actors.update.mockReturnValue(updated as never)
-    mockedPrisma.$transaction.mockResolvedValue([deleteResult, updated] as never)
+    prismaMock.Actors.updateFirst.mockResolvedValue(updated)
 
     const result = await updateActor(buildInput())
 
-    expect(mockedPrisma.countriesOnActors.deleteMany).toHaveBeenCalledWith({
-      where: { actor: { userId: actor.userId }, actorId: actor.id }
-    })
-    expect(mockedPrisma.actors.update).toHaveBeenCalledWith({
+    expect(prismaMock.Actors.updateFirst).toHaveBeenCalledWith({
       data: {
         bornDate: actor.bornDate,
-        countries: { create: [{ countryId: 'country-1' }, { countryId: 'country-2' }] },
+        countries: [
+          { deleteAll: { actorId: actor.id } },
+          { create: [{ countryId: 'country-1' }, { countryId: 'country-2' }] }
+        ],
         deadDate: actor.deadDate,
         genderId: actor.genderId,
         lastName: actor.lastName,
@@ -286,63 +278,58 @@ describe('updateActor', () => {
       include: { countries: { include: { country: true } } },
       where: { id: actor.id, userId: actor.userId }
     })
-    expect(mockedPrisma.$transaction).toHaveBeenCalledWith([deleteResult, updated])
     expect(result).toEqual({ ...actor, countries: [country] })
   })
 
   it('allows keeping the actor own name/lastName combination', async () => {
-    mockedPrisma.actors.findUnique.mockResolvedValue(actor)
-    mockedPrisma.$transaction.mockResolvedValue([
-      { count: 0 },
-      { ...actor, countries: [] }
-    ] as never)
+    prismaMock.Actors.first.mockResolvedValue(actor)
+    prismaMock.Actors.updateFirst.mockResolvedValue({
+      ...actor,
+      countries: []
+    })
 
     await expect(updateActor(buildInput({ countries: '' }))).resolves.toEqual({
       ...actor,
       countries: []
     })
-    expect(mockedPrisma.actors.findUnique).toHaveBeenCalledWith({
+    expect(prismaMock.Actors.first).toHaveBeenCalledWith({
       where: {
-        name_lastName_userId: {
-          lastName: actor.lastName,
-          name: actor.name,
-          userId: actor.userId
-        }
+        lastName: actor.lastName,
+        name: actor.name,
+        userId: actor.userId
       }
     })
-    expect(mockedPrisma.actors.update).toHaveBeenCalledWith(
+    expect(prismaMock.Actors.updateFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ countries: { create: [] } })
+        data: expect.objectContaining({ countries: [{ deleteAll: { actorId: actor.id } }] })
       })
     )
   })
 
   it('rejects with a 409 HttpError and never writes when another actor uses the name/lastName', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockedPrisma.actors.findUnique.mockResolvedValue(actorMocks[1])
+    prismaMock.Actors.first.mockResolvedValue(actorMocks[1])
 
     await expect(updateActor(buildInput())).rejects.toEqual(
       new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     )
-    expect(mockedPrisma.$transaction).not.toHaveBeenCalled()
+    expect(prismaMock.Actors.updateFirst).not.toHaveBeenCalled()
   })
 
-  it('wraps a transaction rejection into a 500 HttpError carrying the original message', async () => {
+  it('wraps a rejection from actors.updateFirst into a 500 HttpError carrying the original message', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.$transaction.mockRejectedValue(new Error('record not found'))
+    prismaMock.Actors.first.mockResolvedValue(null)
+    prismaMock.Actors.updateFirst.mockRejectedValue(new Error('record not found'))
 
     await expect(updateActor(buildInput())).rejects.toEqual(
       new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'record not found')
     )
   })
 
-  it('returns a 404 when the actor is missing or belongs to another user (Prisma P2025)', async () => {
+  it('returns a 404 when the actor is missing or belongs to another user', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.$transaction.mockRejectedValue(
-      Object.assign(new Error('Record to update not found'), { code: 'P2025' })
-    )
+    prismaMock.Actors.first.mockResolvedValue(null)
+    prismaMock.Actors.updateFirst.mockResolvedValue(null)
 
     await expect(updateActor(buildInput())).rejects.toEqual(
       new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
@@ -350,7 +337,7 @@ describe('updateActor', () => {
   })
 })
 
-describe('actor write P2003 mapping', () => {
+describe('actor write 23503 mapping', () => {
   const [actor] = actorMocks
   const input = {
     bornDate: actor.bornDate,
@@ -365,8 +352,8 @@ describe('actor write P2003 mapping', () => {
 
   it('createActor returns a 400 when a country id does not exist', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.actors.create.mockRejectedValue({ code: 'P2003' })
+    prismaMock.Actors.first.mockResolvedValue(null)
+    prismaMock.Actors.create.mockRejectedValue({ sqlState: '23503' })
 
     await expect(createActor(input)).rejects.toEqual(
       new HttpError(HTTP_STATUS.BAD_REQUEST, ACTOR_ERROR_MESSAGES.INVALID_RELATIONS)
@@ -375,8 +362,8 @@ describe('actor write P2003 mapping', () => {
 
   it('updateActor returns a 400 when a country id does not exist', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.$transaction.mockRejectedValue({ code: 'P2003' })
+    prismaMock.Actors.first.mockResolvedValue(null)
+    prismaMock.Actors.updateFirst.mockRejectedValue({ sqlState: '23503' })
 
     await expect(updateActor(input)).rejects.toEqual(
       new HttpError(HTTP_STATUS.BAD_REQUEST, ACTOR_ERROR_MESSAGES.INVALID_RELATIONS)
@@ -384,7 +371,7 @@ describe('actor write P2003 mapping', () => {
   })
 })
 
-describe('actor write P2002 mapping', () => {
+describe('actor write 23505 mapping', () => {
   const [actor] = actorMocks
   const input = {
     bornDate: actor.bornDate,
@@ -399,15 +386,15 @@ describe('actor write P2002 mapping', () => {
   const nameUsedError = new HttpError(HTTP_STATUS.CONFLICT, ACTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
 
   it('createActor returns the duplicated name error', async () => {
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.actors.create.mockRejectedValue({ code: 'P2002' })
+    prismaMock.Actors.first.mockResolvedValue(null)
+    prismaMock.Actors.create.mockRejectedValue({ sqlState: '23505' })
 
     await expect(createActor(input)).rejects.toEqual(nameUsedError)
   })
 
   it('updateActor returns the duplicated name error', async () => {
-    mockedPrisma.actors.findUnique.mockResolvedValue(null)
-    mockedPrisma.$transaction.mockRejectedValue({ code: 'P2002' })
+    prismaMock.Actors.first.mockResolvedValue(null)
+    prismaMock.Actors.updateFirst.mockRejectedValue({ sqlState: '23505' })
 
     await expect(updateActor(input)).rejects.toEqual(nameUsedError)
   })
@@ -418,18 +405,16 @@ describe('deleteActor', () => {
   const deleteInput = { actorId: actor.id, loggedUserId: actor.userId }
 
   it('deletes the actor scoped to its owner and resolves true', async () => {
-    mockedPrisma.actors.delete.mockResolvedValue(actor)
+    prismaMock.Actors.deleteFirst.mockResolvedValue(actor)
 
     await expect(deleteActor(deleteInput)).resolves.toBe(true)
-    expect(mockedPrisma.actors.delete).toHaveBeenCalledWith({
+    expect(prismaMock.Actors.deleteFirst).toHaveBeenCalledWith({
       where: { id: actor.id, userId: actor.userId }
     })
   })
 
-  it('returns a 404 when the actor is missing or belongs to another user (Prisma P2025)', async () => {
-    mockedPrisma.actors.delete.mockRejectedValue(
-      Object.assign(new Error('Record to delete does not exist'), { code: 'P2025' })
-    )
+  it('returns a 404 when the actor is missing or belongs to another user', async () => {
+    prismaMock.Actors.deleteFirst.mockResolvedValue(null)
 
     await expect(deleteActor(deleteInput)).rejects.toEqual(
       new HttpError(HTTP_STATUS.NOT_FOUND, ACTOR_ERROR_MESSAGES.NOT_FOUND)
@@ -438,7 +423,7 @@ describe('deleteActor', () => {
 
   it('wraps any other rejection into a 500 HttpError carrying the original message', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockedPrisma.actors.delete.mockRejectedValue(new Error('db down'))
+    prismaMock.Actors.deleteFirst.mockRejectedValue(new Error('db down'))
 
     await expect(deleteActor(deleteInput)).rejects.toEqual(
       new HttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, 'db down')

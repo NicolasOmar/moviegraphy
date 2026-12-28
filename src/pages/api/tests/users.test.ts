@@ -20,6 +20,7 @@ const mockedCreateUser = vi.mocked(createUser)
 const mockedUpdateUser = vi.mocked(updateUser)
 
 beforeEach(() => {
+  vi.unstubAllEnvs()
   vi.clearAllMocks()
 })
 
@@ -60,6 +61,23 @@ const buildPatchFormData = (overrides: Record<string, string> = {}) => {
 }
 
 describe('POST', () => {
+  it.each([true, false])(
+    'sets the cookie as secure only in production (%s)',
+    async isProduction => {
+      vi.stubEnv('PROD', isProduction)
+      mockedCreateUser.mockResolvedValue('raw-token')
+      const context = buildContext(buildFormData())
+
+      await POST(context)
+
+      expect(context.cookies.set).toHaveBeenCalledWith(
+        SESSION_COOKIE_NAME,
+        'raw-token',
+        expect.objectContaining({ secure: isProduction })
+      )
+    }
+  )
+
   it('creates a user, generates an id, sets a refreshToken cookie, and returns 200', async () => {
     const [user] = userMocks
     mockedCreateUser.mockResolvedValue('raw-token')

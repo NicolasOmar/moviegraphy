@@ -45,7 +45,7 @@ export const POST: APIRoute = async ({ cookies, request }) => {
       maxAge: 60 * 60 * 24 * 7, // 7 days
       path: '/',
       sameSite: 'lax',
-      secure: true
+      secure: import.meta.env.PROD // WebKit (desktop app) rejects secure cookies on http://localhost
     })
 
     return parseMessageToResponse(createdUserToken, HTTP_STATUS.OK)

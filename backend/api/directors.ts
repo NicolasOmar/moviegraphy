@@ -7,24 +7,24 @@ import {
   type GetOne,
   HttpError
 } from '@ts-types/api'
+import { DIRECTOR_ERROR_MESSAGES, HTTP_STATUS, PRISMA_ERROR_CODES } from '@ts/constants'
 import {
-  DIRECTOR_ERROR_MESSAGES,
-  HTTP_STATUS,
-  INCLUDE_COUNTRIES,
-  PRISMA_ERROR_CODES
-} from '@ts/constants'
-import {
+  assertRecordFound,
   parseApiErrorToHttpError,
   parseCountriesToRelations,
-  parseRecordCountries
+  parseRecordCountries,
+  parseRowsToNestedCreate
 } from '@ts/parsers'
 
 import prismaInstance from '../prisma'
 
+/** Directors query that brings each director with its related countries */
+const directorsWithCountries = () =>
+  prismaInstance.orm.public.Directors.include('countries', _link => _link.include('country'))
+
 /** Director specific messages for the Prisma errors of a director write */
 const DIRECTOR_WRITE_ERRORS = {
   [PRISMA_ERROR_CODES.FOREIGN_KEY_VIOLATION]: DIRECTOR_ERROR_MESSAGES.INVALID_RELATIONS,
-  [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: DIRECTOR_ERROR_MESSAGES.NOT_FOUND,
   [PRISMA_ERROR_CODES.UNIQUE_VIOLATION]: DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED
 }
 
@@ -43,27 +43,20 @@ export const createDirector: CreateOrUpdateOne<
     const { countries, loggedUserId, ...directorToCreate } = _directorFormData
     const parsedCountries = parseCountriesToRelations(countries)
 
-    const isDirectorNameAlreadyUsed = await prismaInstance.directors.findUnique({
-      where: {
-        name_lastName_userId: {
-          lastName: directorToCreate.lastName,
-          name: directorToCreate.name,
-          userId: loggedUserId
-        }
-      }
-    })
+    const isDirectorNameAlreadyUsed = await prismaInstance.orm.public.Directors.where({
+      lastName: directorToCreate.lastName,
+      name: directorToCreate.name,
+      userId: loggedUserId
+    }).first()
 
     if (isDirectorNameAlreadyUsed) {
       throw new HttpError(HTTP_STATUS.CONFLICT, DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
-    const createdDirector = await prismaInstance.directors.create({
-      data: {
-        ...directorToCreate,
-        countries: { create: parsedCountries },
-        userId: loggedUserId
-      },
-      include: INCLUDE_COUNTRIES
+    const createdDirector = await directorsWithCountries().create({
+      ...directorToCreate,
+      countries: _countries => parseRowsToNestedCreate(_countries, parsedCountries),
+      userId: loggedUserId
     })
 
     return parseRecordCountries(createdDirector)
@@ -85,10 +78,7 @@ export const getDirectorsList: GetMany<
   DirectorWithCountriesModel
 > = async _loggedUserId => {
   try {
-    const directorsList = await prismaInstance.directors.findMany({
-      include: INCLUDE_COUNTRIES,
-      where: { userId: _loggedUserId }
-    })
+    const directorsList = await directorsWithCountries().where({ userId: _loggedUserId }).all()
 
     return directorsList.map(parseRecordCountries)
   } catch (_getDirectorsListError) {
@@ -108,10 +98,9 @@ export const getDirectorWithCountries: GetOne<
   DirectorWithCountriesModel
 > = async ({ directorId, loggedUserId }) => {
   try {
-    const directorWithCountries = await prismaInstance.directors.findUnique({
-      include: INCLUDE_COUNTRIES,
-      where: { id: directorId, userId: loggedUserId }
-    })
+    const directorWithCountries = await directorsWithCountries()
+      .where({ id: directorId, userId: loggedUserId })
+      .first()
 
     if (!directorWithCountries) {
       throw new HttpError(HTTP_STATUS.NOT_FOUND, DIRECTOR_ERROR_MESSAGES.NOT_FOUND)
@@ -140,35 +129,29 @@ export const updateDirector: CreateOrUpdateOne<
     const { countries, id: directorId, loggedUserId, ...dataToUpdate } = _directorFormData
     const parsedCountries = parseCountriesToRelations(countries)
 
-    const directorWithSameName = await prismaInstance.directors.findUnique({
-      where: {
-        name_lastName_userId: {
-          lastName: dataToUpdate.lastName,
-          name: dataToUpdate.name,
-          userId: loggedUserId
-        }
-      }
-    })
+    const directorWithSameName = await prismaInstance.orm.public.Directors.where({
+      lastName: dataToUpdate.lastName,
+      name: dataToUpdate.name,
+      userId: loggedUserId
+    }).first()
 
     if (directorWithSameName && directorWithSameName.id !== directorId) {
       throw new HttpError(HTTP_STATUS.CONFLICT, DIRECTOR_ERROR_MESSAGES.NAME_ALREADY_USED)
     }
 
-    const [, updatedDirector] = await prismaInstance.$transaction([
-      prismaInstance.countriesOnDirectors.deleteMany({
-        where: { director: { userId: loggedUserId }, directorId }
-      }),
-      prismaInstance.directors.update({
-        data: {
-          ...dataToUpdate,
-          countries: { create: parsedCountries }
-        },
-        include: INCLUDE_COUNTRIES,
-        where: { id: directorId, userId: loggedUserId }
+    const updatedDirector = await directorsWithCountries()
+      .where({ id: directorId, userId: loggedUserId })
+      .updateFirst({
+        ...dataToUpdate,
+        countries: _countries => [
+          _countries.where({ directorId }).deleteAll(),
+          ...parseRowsToNestedCreate(_countries, parsedCountries)
+        ]
       })
-    ])
 
-    return parseRecordCountries(updatedDirector)
+    return parseRecordCountries(
+      assertRecordFound(updatedDirector, DIRECTOR_ERROR_MESSAGES.NOT_FOUND)
+    )
   } catch (_updateDirectorError) {
     throw parseApiErrorToHttpError(
       _updateDirectorError,
@@ -191,12 +174,15 @@ export const deleteDirector: DeleteOne<{ directorId: string; loggedUserId: strin
   loggedUserId
 }) => {
   try {
-    await prismaInstance.directors.delete({ where: { id: directorId, userId: loggedUserId } })
+    const deletedDirector = await prismaInstance.orm.public.Directors.where({
+      id: directorId,
+      userId: loggedUserId
+    }).deleteFirst()
+
+    assertRecordFound(deletedDirector, DIRECTOR_ERROR_MESSAGES.NOT_FOUND)
 
     return true
   } catch (_deleteDirectorError) {
-    throw parseApiErrorToHttpError(_deleteDirectorError, '[DELETE /api/directors]', {
-      [PRISMA_ERROR_CODES.RECORD_NOT_FOUND]: DIRECTOR_ERROR_MESSAGES.NOT_FOUND
-    })
+    throw parseApiErrorToHttpError(_deleteDirectorError, '[DELETE /api/directors]')
   }
 }

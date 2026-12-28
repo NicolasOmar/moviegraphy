@@ -1,13 +1,13 @@
-import { PrismaPg } from '@prisma/adapter-pg'
+import postgres from '@prisma/orm-postgres/runtime'
+import { contractFromJson } from '@prisma/orm-postgres/static'
 
-import { PrismaClient } from './generated/client'
+import type { Contract } from './contract/contract'
 
-const adapter = new PrismaPg({
-  connectionString: import.meta.env.DATABASE_URL
-})
+import contractJson from './contract/contract.json'
 
-const prismaInstance = new PrismaClient({
-  adapter
+const prismaInstance = postgres({
+  contract: contractFromJson<Contract>(contractJson),
+  url: import.meta.env.DATABASE_URL
 })
 
 export default prismaInstance
