@@ -9,5 +9,10 @@ import netlify from '@astrojs/netlify';
 export default defineConfig({
   integrations: [react()],
   adapter: netlify(),
-  output: 'server'
+  output: 'server',
+  vite: {
+    server: {
+      watch: { ignored: ['**/tauri/**'] }
+    }
+  }
 })

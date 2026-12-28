@@ -1,0 +1,15 @@
+[package]
+name = "moviegraphy"
+# The app version comes from package.json (see tauri.conf.json), this one is not used
+version = "0.0.0"
+description = "Desktop shell for Moviegraphy"
+license = "GPL-3.0-only"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.1", features = [] }

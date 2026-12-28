@@ -27,3 +27,14 @@ updates:
     assignees:
       - "nicolasomar"
     target-branch: "main"
+
+  - package-ecosystem: "cargo"
+    directory: "/tauri"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "09:10"
+      timezone: "Europe/Madrid"
+    assignees:
+      - "nicolasomar"
+    target-branch: "main"

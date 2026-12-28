@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Moviegraphy</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        margin: 0;
+        font-family: -apple-system, 'system-ui', sans-serif;
+        text-align: center;
+      }
+
+      button {
+        padding: 8px 16px;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="connecting" role="status">Connecting...</p>
+
+    <main id="offline" role="alert" hidden>
+      <h1>No connection</h1>
+      <p>Moviegraphy needs an internet connection. Check yours and try again.</p>
+      <button id="retry" type="button">Retry</button>
+    </main>
+
+    <script>
+      const SITE_URL = 'https://moviegraphy.netlify.app/'
+      const TIMEOUT_MS = 10000
+
+      const connectingMessage = document.getElementById('connecting')
+      const offlineMessage = document.getElementById('offline')
+      const retryButton = document.getElementById('retry')
+
+      // Asks for a static file, so the check never reaches the API or the database.
+      // With `no-cors` the response can't be read, but the request still fails when there is no connection.
+      const openSite = async () => {
+        connectingMessage.hidden = false
+        offlineMessage.hidden = true
+
+        try {
+          await fetch(`${SITE_URL}favicon.svg`, {
+            cache: 'no-store',
+            credentials: 'omit',
+            mode: 'no-cors',
+            signal: AbortSignal.timeout(TIMEOUT_MS)
+          })
+          window.location.replace(SITE_URL)
+        } catch {
+          connectingMessage.hidden = true
+          offlineMessage.hidden = false
+        }
+      }
+
+      retryButton.addEventListener('click', openSite)
+      openSite()
+    </script>
+  </body>
+</html>
