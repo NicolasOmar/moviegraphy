@@ -25,9 +25,15 @@ import {
   HTTP_STATUS,
   MOVIE_SUCCESS_MESSAGES
 } from '@ts/constants'
-import { buildDeleteConfirmationMessage, fetchWithAuth, publishFormError } from '@ts/helpers'
+import {
+  buildDeleteConfirmationMessage,
+  buildViewTitle,
+  fetchWithAuth,
+  publishFormError
+} from '@ts/helpers'
 import {
   parseModelToFormData,
+  parseMovieToViewContent,
   parseRecordsToOptions,
   parseResponseErrorToMessage,
   parseResponseMessageToEntity
@@ -127,12 +133,12 @@ export const useMovieForm = ({
       form: {
         formInputs: memoizedFormInputs,
         formInstance: movieForm,
-        formTitle: _formTitle,
         isLoading: isSystemLoading,
         onSubmit: handleMovieSubmit,
         onSubmitFailed: publishFormError
       },
-      onCancel: handleCancel
+      onCancel: handleCancel,
+      title: _formTitle
     })
   }
 
@@ -217,7 +223,11 @@ export const useMovieForm = ({
     setSearchValue(searchValue.length ? searchValue : null)
 
   const handleView = (_movieToView: MovieWithRelationsModel) => {
-    callViewModal({ content: _movieToView })
+    callViewModal({
+      content: parseMovieToViewContent(_movieToView),
+      onUpdate: () => handleUpdate(_movieToView),
+      title: buildViewTitle('Movie', _movieToView.name)
+    })
   }
 
   return {

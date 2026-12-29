@@ -94,22 +94,23 @@ describe('clearFormModal', () => {
 
 describe('callViewModal', () => {
   it('sets the view modal atom with the given content', () => {
-    callViewModal({ content: { name: 'Sci-Fi' }, title: 'Genre details' })
+    const viewModal = { content: [{ label: 'N of movies', value: 3 }], title: 'Genre: Sci-Fi' }
+    callViewModal(viewModal)
 
-    expect($globalViewModal.get()).toEqual({ content: { name: 'Sci-Fi' }, title: 'Genre details' })
+    expect($globalViewModal.get()).toEqual(viewModal)
   })
 
   it('overwrites the previous view modal when called again before it is cleared', () => {
-    callViewModal({ content: { name: 'First' } })
-    callViewModal({ content: { name: 'Second' } })
+    callViewModal({ content: [], title: 'First' })
+    callViewModal({ content: [], title: 'Second' })
 
-    expect($globalViewModal.get()).toEqual({ content: { name: 'Second' } })
+    expect($globalViewModal.get()).toEqual({ content: [], title: 'Second' })
   })
 })
 
 describe('clearViewModal', () => {
   it('resets the view modal atom to null', () => {
-    callViewModal({ content: { name: 'Sci-Fi' } })
+    callViewModal({ content: [], title: 'Sci-Fi' })
 
     clearViewModal()
 

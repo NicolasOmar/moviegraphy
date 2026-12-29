@@ -79,6 +79,17 @@ export const buildGenreDeleteConfirmationMessage = (
 ): string =>
   `The genre '${_genreName}' has ${_moviesAmount} movies registered, are you sure you want to delete the genre anyways?`
 
+/** Builds the title of an entity's view modal
+ *
+ * @param _entityType - Type of the entity being viewed, as shown to the user
+ * @param _entityName - Name of the entity being viewed
+ * @returns The title to display on the view modal
+ */
+export const buildViewTitle = (
+  _entityType: 'Actor' | 'Director' | 'Genre' | 'Movie',
+  _entityName: string
+): string => `${_entityType}: ${_entityName}`
+
 /** Builds the error message returned when a username belongs to another user
  *
  * @param _username - Username that is already registered

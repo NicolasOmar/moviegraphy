@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   arePassworsEqual,
+  buildViewTitle,
   fetchWithAuth,
   getCurrentISODate,
   getISODateWithDaysOffset
@@ -86,5 +87,11 @@ describe('getISODateWithDaysOffset', () => {
     const result = getISODateWithDaysOffset(-1)
 
     expect(result.getTime()).toBeLessThan(now)
+  })
+})
+
+describe('buildViewTitle', () => {
+  it('joins the entity type and its name', () => {
+    expect(buildViewTitle('Movie', 'The Matrix')).toBe('Movie: The Matrix')
   })
 })

@@ -25,9 +25,15 @@ import {
   DIRECTOR_SUCCESS_MESSAGES,
   HTTP_STATUS
 } from '@ts/constants'
-import { buildDeleteConfirmationMessage, fetchWithAuth, publishFormError } from '@ts/helpers'
+import {
+  buildDeleteConfirmationMessage,
+  buildViewTitle,
+  fetchWithAuth,
+  publishFormError
+} from '@ts/helpers'
 import {
   parseModelToFormData,
+  parsePersonToViewContent,
   parsePickedDates,
   parseRecordDates,
   parseRecordsToOptions,
@@ -134,12 +140,12 @@ export const useDirectorForm = ({
       form: {
         formInputs: memoizedFormInputs,
         formInstance: directorForm,
-        formTitle: _formTitle,
         isLoading: isSystemLoading,
         onSubmit: handleDirectorSubmit,
         onSubmitFailed: publishFormError
       },
-      onCancel: handleCancel
+      onCancel: handleCancel,
+      title: _formTitle
     })
   }
 
@@ -228,7 +234,7 @@ export const useDirectorForm = ({
     setSearchValue(searchValue.length ? searchValue : null)
 
   /** Fetches the director by id so the modal shows its stored data, not the row's */
-  const handleView = useCallback(async ({ id }: DirectorWithCountriesModel) => {
+  const handleView = async ({ id }: DirectorWithCountriesModel) => {
     setGlobalLoadingState(true)
 
     try {
@@ -246,13 +252,17 @@ export const useDirectorForm = ({
         await parseResponseMessageToEntity<DirectorWithCountriesModel>(directorToViewResponse)
       )
 
-      callViewModal({ content: directorToView })
+      callViewModal({
+        content: parsePersonToViewContent(directorToView, genderList),
+        onUpdate: () => handleUpdate(directorToView),
+        title: buildViewTitle('Director', `${directorToView.name} ${directorToView.lastName}`)
+      })
     } catch {
       publishNotification({ content: COMMON_ERROR_MESSAGES.UNEXPECTED, type: 'error' })
     } finally {
       setGlobalLoadingState(false)
     }
-  }, [])
+  }
 
   return {
     handleCreate,

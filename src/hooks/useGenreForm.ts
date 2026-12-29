@@ -2,7 +2,11 @@ import type { GenresModel } from '@models'
 import type { GenreFormModel, GenreWithMovieAmount } from '@ts-types/entities'
 import type { FormHookProps } from '@ts/types/forms'
 
-import { genreFormInputs, genreFormTitle } from '@feature-components/genres/ReactGenrePage/configs'
+import {
+  genreFormInputs,
+  genreFormTitle,
+  genreUpdateFormTitle
+} from '@feature-components/genres/ReactGenrePage/configs'
 import { useStore } from '@nanostores/react'
 import {
   $contextSelectedGenre,
@@ -24,12 +28,17 @@ import {
 import {
   buildDeleteConfirmationMessage,
   buildGenreDeleteConfirmationMessage,
+  buildViewTitle,
   fetchWithAuth,
   publishFormError
 } from '@ts/helpers'
-import { parseModelToFormData, parseResponseErrorToMessage } from '@ts/parsers'
+import {
+  parseGenreToViewContent,
+  parseModelToFormData,
+  parseResponseErrorToMessage
+} from '@ts/parsers'
 import { Form } from 'antd'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export const useGenreForm = (): FormHookProps<GenreWithMovieAmount> => {
   const selectedGenreInContext = useStore($contextSelectedGenre)
@@ -44,6 +53,11 @@ export const useGenreForm = (): FormHookProps<GenreWithMovieAmount> => {
       genreForm.resetFields()
     }
   }, [selectedGenreInContext, genreForm])
+
+  const handleCancel = useCallback(() => {
+    genreForm.resetFields()
+    updateSelectedGenreOnContext(null)
+  }, [genreForm])
 
   const handleGenreSubmit = async (_genreToSubmit: GenreFormModel): Promise<boolean> => {
     setGlobalLoadingState(true)
@@ -128,33 +142,47 @@ export const useGenreForm = (): FormHookProps<GenreWithMovieAmount> => {
     })
   }
 
-  const invokeForm = () => {
+  const invokeGenreForm = (_formTitle: string = genreFormTitle) => {
     callFormModal({
       form: {
         formInputs: genreFormInputs,
         formInstance: genreForm,
-        formTitle: genreFormTitle,
         isLoading: isSystemLoading,
         onSubmit: handleGenreSubmit,
         onSubmitFailed: publishFormError
-      }
+      },
+      onCancel: handleCancel,
+      title: _formTitle
     })
+  }
+
+  const handleCreate = () => {
+    // A leftover selection would turn this submit into an update; clear it so it creates
+    if ($contextSelectedGenre.get() !== null) {
+      handleCancel()
+    }
+
+    invokeGenreForm()
   }
 
   const handleUpdate = (_genreToEdit: GenreWithMovieAmount) => {
     updateSelectedGenreOnContext(_genreToEdit)
-    invokeForm()
+    invokeGenreForm(genreUpdateFormTitle)
   }
 
   const handleSearch = (searchValue: string) =>
     setSearchValue(searchValue.length ? searchValue : null)
 
   const handleView = (_genreToView: GenreWithMovieAmount) => {
-    callViewModal({ content: _genreToView })
+    callViewModal({
+      content: parseGenreToViewContent(_genreToView),
+      onUpdate: () => handleUpdate(_genreToView),
+      title: buildViewTitle('Genre', _genreToView.name)
+    })
   }
 
   return {
-    handleCreate: invokeForm,
+    handleCreate,
     handleDelete,
     handleSearch,
     handleUpdate,

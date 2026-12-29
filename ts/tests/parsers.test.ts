@@ -8,18 +8,22 @@ import {
 import dayjs from 'dayjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { countryMocks, genreMocks, movieMocks } from '../mocks'
+import { actorMocks, countryMocks, genderMocks, genreMocks, movieMocks } from '../mocks'
 import {
   assertRecordFound,
   parseApiErrorToHttpError,
   parseCountriesToRelations,
   parseFormDataToModel,
+  parseGenreToViewContent,
   parseHttpErrorToResponse,
   parseIdStringToArray,
+  parseIdToName,
   parseMessageToResponse,
   parseModelToFormData,
+  parseMovieToViewContent,
   parseNamesToText,
   parsePersonColumns,
+  parsePersonToViewContent,
   parsePickedDates,
   parseRawDateToIsoDate,
   parseRecordCountries,
@@ -406,5 +410,56 @@ describe('parsePersonColumns', () => {
     const column = { dataIndex: 'name' }
 
     expect(parsePersonColumns([column], genderList)[0]).toBe(column)
+  })
+})
+
+describe('parseIdToName', () => {
+  it('returns the name of the matching record, or the raw id when unknown', () => {
+    expect(parseIdToName(genderMocks, genderMocks[1].id)).toBe(genderMocks[1].name)
+    expect(parseIdToName(genderMocks, 'unknown-id')).toBe('unknown-id')
+  })
+})
+
+describe('parseGenreToViewContent', () => {
+  it('shows the amount of movies, being 0 when missing', () => {
+    expect(parseGenreToViewContent({ ...genreMocks[0], moviesAmount: 3 })).toEqual([
+      { label: 'N of movies', value: 3 }
+    ])
+    expect(parseGenreToViewContent(genreMocks[0])).toEqual([{ label: 'N of movies', value: 0 }])
+  })
+})
+
+describe('parseMovieToViewContent', () => {
+  it('returns the labelled rows in order, with its relations as names', () => {
+    const [movie] = movieMocks
+
+    expect(
+      parseMovieToViewContent({ ...movie, countries: countryMocks, genres: genreMocks })
+    ).toEqual([
+      { label: 'Description', value: movie.description },
+      { label: 'Year of release', value: movie.releaseYear },
+      { label: 'Countries', value: countryMocks.map(({ name }) => name).join(', ') },
+      { label: 'Genres', value: 'Sci-Fi, Comedy' }
+    ])
+  })
+
+  it('returns empty relations when they were not loaded', () => {
+    expect(parseMovieToViewContent(movieMocks[0]).slice(2)).toEqual([
+      { label: 'Countries', value: '' },
+      { label: 'Genres', value: '' }
+    ])
+  })
+})
+
+describe('parsePersonToViewContent', () => {
+  it('returns the labelled rows in order, with the gender and countries as names', () => {
+    const person = { ...actorMocks[0], countries: [countryMocks[0]], genderId: genderMocks[1].id }
+
+    expect(parsePersonToViewContent(person, genderMocks)).toEqual([
+      { label: 'Born date', value: person.bornDate },
+      { label: 'Passed date', value: null },
+      { label: 'Gender', value: genderMocks[1].name },
+      { label: 'Countries', value: countryMocks[0].name }
+    ])
   })
 })

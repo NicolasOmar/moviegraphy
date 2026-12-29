@@ -1,8 +1,11 @@
+import type { GenreWithMovieAmount } from '@ts-types/entities'
+
 import { ReactModal } from '@base-components/ReactModal'
 import { ReactModalForm } from '@composed-components/ReactModalForm'
+import { ReactModalView } from '@composed-components/ReactModalView'
 import { $contextGenreList, $contextSelectedGenre } from '@store/genres'
 import { $globalLoading } from '@store/loading'
-import { $globalConfirmModal, $globalFormModal } from '@store/modals'
+import { $globalConfirmModal, $globalFormModal, $globalViewModal } from '@store/modals'
 import { $globalNotifications } from '@store/notifications'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -14,12 +17,13 @@ import { ReactGenrePage } from './index'
 
 const columns = [{ dataIndex: 'name', title: 'Name' }]
 
-const renderGenrePage = (dataSource?: typeof genreMocks) =>
+const renderGenrePage = (dataSource?: GenreWithMovieAmount[]) =>
   render(
     <>
       <ReactGenrePage columns={columns} dataSource={dataSource} />
       <ReactModal />
       <ReactModalForm />
+      <ReactModalView />
     </>
   )
 
@@ -29,6 +33,7 @@ beforeEach(() => {
   $contextSelectedGenre.set(null)
   $globalConfirmModal.set(null)
   $globalFormModal.set(null)
+  $globalViewModal.set(null)
   $globalNotifications.set(null)
   vi.stubGlobal(
     'fetch',
@@ -69,6 +74,69 @@ describe('ReactGenrePage', () => {
     await user.click(editButton)
 
     expect($contextSelectedGenre.get()).toEqual(genreMocks[0])
+  })
+
+  it.each([
+    ['its amount of movies', 3, 3],
+    ['0 movies when it was just created', undefined, 0]
+  ])('opens the view modal with %s', async (_case, moviesAmount, value) => {
+    const user = userEvent.setup()
+    renderGenrePage([{ ...genreMocks[0], moviesAmount }])
+    expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: COMMON_LABELS.VIEW }))
+
+    expect(screen.getByText('Genre: Sci-Fi')).toBeInTheDocument()
+    expect($globalViewModal.get()?.content).toEqual([{ label: 'N of movies', value }])
+  })
+
+  it('opens the prefilled update form from the view modal Update button', async () => {
+    const user = userEvent.setup()
+    renderGenrePage(genreMocks)
+    expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
+
+    const [firstRow] = screen.getAllByRole('row').slice(1)
+    await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW }))
+    await user.click(screen.getByRole('button', { name: COMMON_LABELS.UPDATE }))
+
+    expect(await screen.findByText('Update genre')).toBeInTheDocument()
+    expect(screen.queryByText('Genre: Sci-Fi')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(genreMocks[0].name))
+  })
+
+  it('creates a genre, instead of renaming the previous one, after an update is cancelled', async () => {
+    const user = userEvent.setup()
+    renderGenrePage(genreMocks)
+    expect(await screen.findByText(genreMocks[0].name)).toBeInTheDocument()
+
+    const [firstRow] = screen.getAllByRole('row').slice(1)
+    await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.EDIT }))
+    await user.click(await screen.findByRole('button', { name: COMMON_LABELS.CANCEL }))
+    expect($contextSelectedGenre.get()).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: '+ New Genre' }))
+    expect(await screen.findByText('Create new Genre')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('')
+    await user.type(screen.getByLabelText('Name'), 'Horror')
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        API_URLS.GENRES,
+        expect.objectContaining({ method: 'POST' })
+      )
+    )
+  })
+
+  it('clears a leftover selection when the create form is opened', async () => {
+    const user = userEvent.setup()
+    $contextSelectedGenre.set(genreMocks[0])
+    renderGenrePage(genreMocks)
+
+    await user.click(await screen.findByRole('button', { name: '+ New Genre' }))
+
+    expect($contextSelectedGenre.get()).toBeNull()
+    expect(await screen.findByLabelText('Name')).toHaveValue('')
   })
 
   it('deletes a genre via a DELETE request and clears the selection', async () => {

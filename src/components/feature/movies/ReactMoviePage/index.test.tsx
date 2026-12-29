@@ -94,8 +94,34 @@ describe('ReactMoviePage', () => {
     const viewButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW })
     await user.click(viewButton)
 
+    expect(screen.getByText('Movie: The Matrix')).toBeInTheDocument()
     const modal = screen.getByRole('dialog')
-    expect(within(modal).getByText(movieMocks[0].name)).toBeInTheDocument()
+    expect($globalViewModal.get()?.content.map(({ label }) => label)).toEqual([
+      'Description',
+      'Year of release',
+      'Countries',
+      'Genres'
+    ])
+    expect(within(modal).queryByText(movieMocks[0].id)).not.toBeInTheDocument()
+    expect(within(modal).queryByText(movieMocks[0].userId)).not.toBeInTheDocument()
+  })
+
+  it('opens the prefilled update form from the view modal Update button', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockImplementation(async () => Response.json({ message: movieMocks[0] }))
+    renderMoviePage(moviesWithCountries)
+    expect(await screen.findByText(movieMocks[0].name)).toBeInTheDocument()
+    const [firstRow] = screen.getAllByRole('row').slice(1)
+    await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW }))
+
+    expect(await screen.findByText('Movie: The Matrix')).toBeInTheDocument()
+    const viewModal = screen.getByRole('dialog')
+    await user.click(within(viewModal).getByRole('button', { name: COMMON_LABELS.UPDATE }))
+
+    expect(await screen.findByText('Update movie')).toBeInTheDocument()
+    expect(screen.queryByText('Movie: The Matrix')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue(movieMocks[0].name)
+    expect($contextSelectedMovie.get()).toEqual(movieMocks[0])
   })
 
   it('filters the list by the search input and shows the no-search-results message when nothing matches', async () => {

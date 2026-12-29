@@ -17,11 +17,11 @@ export const directorFormInputs: FormConfig<DirectorFormValues> = [
   },
   {
     config: {
-      label: 'Lastname',
+      label: 'Last Name',
       name: 'lastName',
       rules: [
-        { message: 'Lastname is required', required: true },
-        { max: 100, message: 'Lastname must be between 2 and 100 characters', min: 2 }
+        { message: 'Last Name is required', required: true },
+        { max: 100, message: 'Last Name must be between 2 and 100 characters', min: 2 }
       ]
     },
     type: 'input'

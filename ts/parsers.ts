@@ -1,6 +1,15 @@
+import type { ViewModalRow } from '@store/modals'
 import type { Dayjs } from 'dayjs'
 
+import type {
+  ActorWithCountriesModel,
+  DirectorWithCountriesModel,
+  GenreWithMovieAmount,
+  MovieWithRelationsModel
+} from './types/entities'
+
 import {
+  FIELD_LABELS,
   HTTP_STATUS,
   PRISMA_ERROR_CODES,
   PRISMA_ERROR_MESSAGES,
@@ -310,6 +319,59 @@ export const parseRecordDates = <
   deadDate: _record.deadDate ? new Date(_record.deadDate) : null
 })
 
+/** Finds the name of a related record by its id
+ *
+ * @param _namedRecords - Records that carry an `id` and a `name`
+ * @param _id - Id to look for
+ * @returns The record's name, or the raw id when unknown
+ */
+export const parseIdToName = (
+  _namedRecords: Array<{ id: string; name: string }>,
+  _id: string
+): string => _namedRecords.find(({ id }) => id === _id)?.name ?? _id
+
+/** Picks and labels the genre data shown on its view modal (its name goes on the title)
+ *
+ * @param _genre - Genre to view. A just created one has no `moviesAmount`, so it counts as 0
+ * @returns The modal rows, in display order
+ */
+export const parseGenreToViewContent = ({ moviesAmount }: GenreWithMovieAmount): ViewModalRow[] => [
+  { label: FIELD_LABELS.MOVIES_AMOUNT, value: moviesAmount ?? 0 }
+]
+
+/** Picks and labels the movie data shown on its view modal (its name goes on the title)
+ *
+ * @param _movie - Movie to view
+ * @returns The modal rows, in display order
+ */
+export const parseMovieToViewContent = ({
+  countries,
+  description,
+  genres,
+  releaseYear
+}: MovieWithRelationsModel): ViewModalRow[] => [
+  { label: FIELD_LABELS.DESCRIPTION, value: description },
+  { label: FIELD_LABELS.RELEASE_YEAR, value: releaseYear },
+  { label: FIELD_LABELS.COUNTRIES, value: parseNamesToText(countries) },
+  { label: FIELD_LABELS.GENRES, value: parseNamesToText(genres) }
+]
+
+/** Picks and labels the person (actor, director) data shown on its view modal (its full name goes on the title)
+ *
+ * @param _person - Actor or director to view
+ * @param _genderList - Genders used to name the person's `genderId`
+ * @returns The modal rows, in display order
+ */
+export const parsePersonToViewContent = (
+  { bornDate, countries, deadDate, genderId }: ActorWithCountriesModel | DirectorWithCountriesModel,
+  _genderList: Array<{ id: string; name: string }>
+): ViewModalRow[] => [
+  { label: FIELD_LABELS.BORN_DATE, value: bornDate },
+  { label: FIELD_LABELS.DEAD_DATE, value: deadDate },
+  { label: FIELD_LABELS.GENDER, value: parseIdToName(_genderList, genderId) },
+  { label: FIELD_LABELS.COUNTRIES, value: parseNamesToText(countries) }
+]
+
 /** Adds the cell renderers shared by the people (actors, directors) tables
  *
  * - `bornDate` and `deadDate` are stored in UTC and shown in the user's local time
@@ -341,8 +403,7 @@ export const parsePersonColumns = <Column extends { dataIndex?: unknown }>(
       case 'genderId':
         return {
           ..._column,
-          render: (_genderId: string) =>
-            _genderList.find(({ id }) => id === _genderId)?.name ?? _genderId
+          render: (_genderId: string) => parseIdToName(_genderList, _genderId)
         }
       default:
         return _column

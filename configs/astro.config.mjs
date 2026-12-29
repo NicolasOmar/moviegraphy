@@ -12,7 +12,7 @@ export default defineConfig({
   output: 'server',
   vite: {
     server: {
-      watch: { ignored: ['**/tauri/**'] }
+      watch: { ignored: ['**/tauri/**', '**/coverage/**'] }
     }
   }
 })

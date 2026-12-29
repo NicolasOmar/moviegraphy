@@ -25,9 +25,15 @@ import {
   COMMON_ERROR_MESSAGES,
   HTTP_STATUS
 } from '@ts/constants'
-import { buildDeleteConfirmationMessage, fetchWithAuth, publishFormError } from '@ts/helpers'
+import {
+  buildDeleteConfirmationMessage,
+  buildViewTitle,
+  fetchWithAuth,
+  publishFormError
+} from '@ts/helpers'
 import {
   parseModelToFormData,
+  parsePersonToViewContent,
   parsePickedDates,
   parseRecordDates,
   parseRecordsToOptions,
@@ -134,12 +140,12 @@ export const useActorForm = ({
       form: {
         formInputs: memoizedFormInputs,
         formInstance: actorForm,
-        formTitle: _formTitle,
         isLoading: isSystemLoading,
         onSubmit: handleActorSubmit,
         onSubmitFailed: publishFormError
       },
-      onCancel: handleCancel
+      onCancel: handleCancel,
+      title: _formTitle
     })
   }
 
@@ -227,7 +233,11 @@ export const useActorForm = ({
     setSearchValue(searchValue.length ? searchValue : null)
 
   const handleView = (_actorToView: ActorWithCountriesModel) => {
-    callViewModal({ content: _actorToView })
+    callViewModal({
+      content: parsePersonToViewContent(_actorToView, genderList),
+      onUpdate: () => handleUpdate(_actorToView),
+      title: buildViewTitle('Actor', `${_actorToView.name} ${_actorToView.lastName}`)
+    })
   }
 
   return {
