@@ -116,7 +116,7 @@ describe('ReactMoviePage', () => {
     const viewModal = await screen.findByRole('dialog', { name: 'Movie: The Matrix' })
     await user.click(within(viewModal).getByRole('button', { name: COMMON_LABELS.UPDATE }))
 
-    expect(await screen.findByRole('heading', { name: 'Update movie' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Update movie' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Movie: The Matrix' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue(movieMocks[0].name)
     expect($contextSelectedMovie.get()).toEqual(movieMocks[0])

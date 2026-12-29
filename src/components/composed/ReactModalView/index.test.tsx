@@ -78,6 +78,14 @@ describe('ReactModalView', () => {
     expect(screen.queryByRole('button', { name: COMMON_LABELS.UPDATE })).not.toBeInTheDocument()
   })
 
+  it('aligns the footer to the start', () => {
+    callViewModal({ content: [], onUpdate: vi.fn(), title: 'Genre: Sci-Fi' })
+    render(<ReactModalView />)
+
+    const updateButton = screen.getByRole('button', { name: COMMON_LABELS.UPDATE })
+    expect(updateButton.parentElement).toHaveStyle({ textAlign: 'start' })
+  })
+
   it('closes itself and runs the update action when the Update button is clicked', async () => {
     const user = userEvent.setup()
     const onUpdate = vi.fn()

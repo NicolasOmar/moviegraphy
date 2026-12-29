@@ -43,6 +43,7 @@ export const ReactModalView = () => {
       }
       onCancel={clearViewModal}
       open
+      styles={{ footer: { textAlign: 'start' } }}
       title={title}
     >
       <Space orientation="vertical">

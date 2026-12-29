@@ -99,7 +99,7 @@ describe('ReactGenrePage', () => {
     await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW }))
     await user.click(screen.getByRole('button', { name: COMMON_LABELS.UPDATE }))
 
-    expect(await screen.findByRole('heading', { name: 'Update genre' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Update genre' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Genre: Sci-Fi' })).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(genreMocks[0].name))
   })
@@ -115,7 +115,7 @@ describe('ReactGenrePage', () => {
     expect($contextSelectedGenre.get()).toBeNull()
 
     await user.click(screen.getByRole('button', { name: '+ New Genre' }))
-    expect(await screen.findByRole('heading', { name: 'Create new Genre' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Create new Genre' })).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('')
     await user.type(screen.getByLabelText('Name'), 'Horror')
     await user.click(screen.getByRole('button', { name: 'Confirm' }))

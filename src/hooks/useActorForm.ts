@@ -140,12 +140,12 @@ export const useActorForm = ({
       form: {
         formInputs: memoizedFormInputs,
         formInstance: actorForm,
-        formTitle: _formTitle,
         isLoading: isSystemLoading,
         onSubmit: handleActorSubmit,
         onSubmitFailed: publishFormError
       },
-      onCancel: handleCancel
+      onCancel: handleCancel,
+      title: _formTitle
     })
   }
 

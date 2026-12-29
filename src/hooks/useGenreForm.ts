@@ -147,12 +147,12 @@ export const useGenreForm = (): FormHookProps<GenreWithMovieAmount> => {
       form: {
         formInputs: genreFormInputs,
         formInstance: genreForm,
-        formTitle: _formTitle,
         isLoading: isSystemLoading,
         onSubmit: handleGenreSubmit,
         onSubmitFailed: publishFormError
       },
-      onCancel: handleCancel
+      onCancel: handleCancel,
+      title: _formTitle
     })
   }
 

@@ -368,7 +368,7 @@ describe('ReactDirectorsPage', () => {
     const viewModal = await screen.findByRole('dialog', { name: 'Director: Lana Wachowski' })
     await user.click(within(viewModal).getByRole('button', { name: COMMON_LABELS.UPDATE }))
 
-    expect(await screen.findByRole('heading', { name: 'Update director' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Update director' })).toBeInTheDocument()
     expect(
       screen.queryByRole('dialog', { name: 'Director: Lana Wachowski' })
     ).not.toBeInTheDocument()

@@ -34,10 +34,12 @@ interface ConfirmModalModel {
   title?: string
 }
 
-/** `onSubmit` resolves to `true` when the save succeeded; the modal stays open on `false` */
+/** - `onSubmit` resolves to `true` when the save succeeded; the modal stays open on `false`
+ * - `formTitle` is left out: it renders a page-sized heading, so modals use their own `title`
+ */
 type FormModalFormProps<UserDefinedEntity> = Omit<
   ReactFormProps<UserDefinedEntity>,
-  'formButtons' | 'onSubmit'
+  'formButtons' | 'formTitle' | 'onSubmit'
 > & {
   onSubmit: (submittedFormData: UserDefinedEntity) => Promise<boolean>
 }

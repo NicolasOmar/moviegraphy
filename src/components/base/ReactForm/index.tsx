@@ -84,29 +84,30 @@ export const ReactForm = <UserDefinedEntity,>({
     [formInputs, isLoading]
   )
   const memoizedButtons = useMemo(
-    () => (
-      <Form.Item>
-        <Flex gap="medium">
-          {formButtons.map(_buttonConfig => {
-            const buttonChild = React.isValidElement(_buttonConfig.children)
-              ? _buttonConfig.children
-              : _buttonConfig.title
+    () =>
+      formButtons.length > 0 ? (
+        <Form.Item>
+          <Flex gap="medium">
+            {formButtons.map(_buttonConfig => {
+              const buttonChild = React.isValidElement(_buttonConfig.children)
+                ? _buttonConfig.children
+                : _buttonConfig.title
 
-            return (
-              <Button
-                disabled={isLoading}
-                htmlType={_buttonConfig.htmlType}
-                key={`button-form-${_buttonConfig.htmlType}-${_buttonConfig.type}-${_buttonConfig.title ?? ''}`}
-                onClick={_buttonConfig.onClick}
-                type={_buttonConfig.type}
-              >
-                {buttonChild}
-              </Button>
-            )
-          })}
-        </Flex>
-      </Form.Item>
-    ),
+              return (
+                <Button
+                  disabled={isLoading}
+                  htmlType={_buttonConfig.htmlType}
+                  key={`button-form-${_buttonConfig.htmlType}-${_buttonConfig.type}-${_buttonConfig.title ?? ''}`}
+                  onClick={_buttonConfig.onClick}
+                  type={_buttonConfig.type}
+                >
+                  {buttonChild}
+                </Button>
+              )
+            })}
+          </Flex>
+        </Form.Item>
+      ) : null,
     [formButtons, isLoading]
   )
 

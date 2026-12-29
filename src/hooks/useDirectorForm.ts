@@ -140,12 +140,12 @@ export const useDirectorForm = ({
       form: {
         formInputs: memoizedFormInputs,
         formInstance: directorForm,
-        formTitle: _formTitle,
         isLoading: isSystemLoading,
         onSubmit: handleDirectorSubmit,
         onSubmitFailed: publishFormError
       },
-      onCancel: handleCancel
+      onCancel: handleCancel,
+      title: _formTitle
     })
   }
 

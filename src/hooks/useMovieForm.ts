@@ -133,12 +133,12 @@ export const useMovieForm = ({
       form: {
         formInputs: memoizedFormInputs,
         formInstance: movieForm,
-        formTitle: _formTitle,
         isLoading: isSystemLoading,
         onSubmit: handleMovieSubmit,
         onSubmitFailed: publishFormError
       },
-      onCancel: handleCancel
+      onCancel: handleCancel,
+      title: _formTitle
     })
   }
 

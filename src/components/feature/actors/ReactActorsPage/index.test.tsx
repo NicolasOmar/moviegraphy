@@ -132,7 +132,7 @@ describe('ReactActorsPage', () => {
     const viewModal = await screen.findByRole('dialog', { name: 'Actor: Keanu Reeves' })
     await user.click(within(viewModal).getByRole('button', { name: COMMON_LABELS.UPDATE }))
 
-    expect(await screen.findByRole('heading', { name: 'Update actor' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Update actor' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Actor: Keanu Reeves' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue(actorMocks[0].name)
     expect($contextSelectedActor.get()?.id).toBe(actorMocks[0].id)
