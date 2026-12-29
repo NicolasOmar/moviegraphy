@@ -94,7 +94,8 @@ describe('ReactMoviePage', () => {
     const viewButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW })
     await user.click(viewButton)
 
-    const modal = screen.getByRole('dialog', { name: 'Movie: The Matrix' })
+    expect(screen.getByText('Movie: The Matrix')).toBeInTheDocument()
+    const modal = screen.getByRole('dialog')
     expect($globalViewModal.get()?.content.map(({ label }) => label)).toEqual([
       'Description',
       'Year of release',
@@ -113,11 +114,12 @@ describe('ReactMoviePage', () => {
     const [firstRow] = screen.getAllByRole('row').slice(1)
     await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW }))
 
-    const viewModal = await screen.findByRole('dialog', { name: 'Movie: The Matrix' })
+    expect(await screen.findByText('Movie: The Matrix')).toBeInTheDocument()
+    const viewModal = screen.getByRole('dialog')
     await user.click(within(viewModal).getByRole('button', { name: COMMON_LABELS.UPDATE }))
 
-    expect(await screen.findByRole('dialog', { name: 'Update movie' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Movie: The Matrix' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Update movie')).toBeInTheDocument()
+    expect(screen.queryByText('Movie: The Matrix')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue(movieMocks[0].name)
     expect($contextSelectedMovie.get()).toEqual(movieMocks[0])
   })

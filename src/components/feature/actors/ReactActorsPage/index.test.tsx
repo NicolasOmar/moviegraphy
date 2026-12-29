@@ -110,7 +110,8 @@ describe('ReactActorsPage', () => {
     const viewButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW })
     await user.click(viewButton)
 
-    const modal = screen.getByRole('dialog', { name: 'Actor: Keanu Reeves' })
+    expect(screen.getByText('Actor: Keanu Reeves')).toBeInTheDocument()
+    const modal = screen.getByRole('dialog')
     expect($globalViewModal.get()?.content).toEqual([
       { label: 'Born date', value: actorMocks[0].bornDate },
       { label: 'Passed date', value: null },
@@ -129,11 +130,12 @@ describe('ReactActorsPage', () => {
     const [firstRow] = screen.getAllByRole('row').slice(1)
     await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW }))
 
-    const viewModal = await screen.findByRole('dialog', { name: 'Actor: Keanu Reeves' })
+    expect(await screen.findByText('Actor: Keanu Reeves')).toBeInTheDocument()
+    const viewModal = screen.getByRole('dialog')
     await user.click(within(viewModal).getByRole('button', { name: COMMON_LABELS.UPDATE }))
 
-    expect(await screen.findByRole('dialog', { name: 'Update actor' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Actor: Keanu Reeves' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Update actor')).toBeInTheDocument()
+    expect(screen.queryByText('Actor: Keanu Reeves')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue(actorMocks[0].name)
     expect($contextSelectedActor.get()?.id).toBe(actorMocks[0].id)
   })

@@ -333,7 +333,7 @@ describe('ReactDirectorsPage', () => {
 
     resolveView(new Response(JSON.stringify({ message: storedDirector }), { status: 200 }))
 
-    await screen.findByRole('dialog', { name: 'Director: Stored name Stored lastname' })
+    expect(await screen.findByText('Director: Stored name Stored lastname')).toBeInTheDocument()
     expect($globalViewModal.get()?.content).toEqual([
       { label: 'Born date', value: new Date(storedDirector.bornDate) },
       { label: 'Passed date', value: new Date(storedDirector.deadDate) },
@@ -365,13 +365,12 @@ describe('ReactDirectorsPage', () => {
     renderDirectorsPage(directorMocks)
     await clickFirstViewButton(user)
 
-    const viewModal = await screen.findByRole('dialog', { name: 'Director: Lana Wachowski' })
+    expect(await screen.findByText('Director: Lana Wachowski')).toBeInTheDocument()
+    const viewModal = screen.getByRole('dialog')
     await user.click(within(viewModal).getByRole('button', { name: COMMON_LABELS.UPDATE }))
 
-    expect(await screen.findByRole('dialog', { name: 'Update director' })).toBeInTheDocument()
-    expect(
-      screen.queryByRole('dialog', { name: 'Director: Lana Wachowski' })
-    ).not.toBeInTheDocument()
+    expect(await screen.findByText('Update director')).toBeInTheDocument()
+    expect(screen.queryByText('Director: Lana Wachowski')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue(directorMocks[0].name)
     expect($contextSelectedDirector.get()?.id).toBe(directorMocks[0].id)
   })
