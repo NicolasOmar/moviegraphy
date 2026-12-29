@@ -2,6 +2,7 @@ import type { GenreFormModel } from '@ts-types/entities'
 import type { FormConfig } from '@ts-types/forms'
 
 export const genreFormTitle = 'Create new Genre'
+export const genreUpdateFormTitle = 'Update genre'
 export const genreFormInputs: FormConfig<GenreFormModel> = [
   {
     config: {

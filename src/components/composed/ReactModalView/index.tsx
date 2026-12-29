@@ -1,20 +1,17 @@
 import { useStore } from '@nanostores/react'
 import { $globalViewModal, clearViewModal } from '@store/modals'
-import { Modal, Space } from 'antd'
+import { COMMON_LABELS } from '@ts/constants'
+import { Button, Modal, Space } from 'antd'
+
+const EMPTY_VALUE = '-'
 
 const parseViewValue = (_value: unknown): string => {
-  if (_value instanceof Date) {
-    return _value.toLocaleDateString()
+  if (_value === null || _value === undefined || _value === '') {
+    return EMPTY_VALUE
   }
 
-  if (Array.isArray(_value)) {
-    return _value
-      .map(_item =>
-        typeof _item === 'object' && _item !== null && 'name' in _item
-          ? String(_item.name)
-          : String(_item)
-      )
-      .join(', ')
+  if (_value instanceof Date) {
+    return _value.toLocaleDateString()
   }
 
   return String(_value)
@@ -27,25 +24,34 @@ export const ReactModalView = () => {
     return null
   }
 
+  const { content, onUpdate, title } = globalViewModalStatus
+
+  const handleUpdate = () => {
+    clearViewModal()
+    onUpdate?.()
+  }
+
   return (
     <Modal
       closable={{ 'aria-label': 'Custom Close Button' }}
-      footer={[]}
+      footer={
+        onUpdate ? (
+          <Button onClick={handleUpdate} type="primary">
+            {COMMON_LABELS.UPDATE}
+          </Button>
+        ) : null
+      }
       onCancel={clearViewModal}
       open
-      title={globalViewModalStatus.title}
+      title={title}
     >
       <Space orientation="vertical">
-        {Object.entries(globalViewModalStatus.content).map(([key, value]) => {
-          const displayValue = parseViewValue(value)
-
-          return (
-            <Space key={key}>
-              <p>{key}:</p>
-              <p>{displayValue}</p>
-            </Space>
-          )
-        })}
+        {content.map(({ label, value }) => (
+          <Space key={label}>
+            <p>{label}:</p>
+            <p>{parseViewValue(value)}</p>
+          </Space>
+        ))}
       </Space>
     </Modal>
   )

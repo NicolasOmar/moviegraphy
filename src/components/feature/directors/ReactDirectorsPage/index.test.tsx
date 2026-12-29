@@ -151,7 +151,7 @@ describe('ReactDirectorsPage', () => {
 
     await user.click(screen.getByRole('button', { name: '+ New Director' }))
     await user.type(await screen.findByLabelText('Name'), 'Laurence')
-    await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+    await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
     await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
     await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
     await user.click(screen.getByRole('combobox'))
@@ -174,7 +174,7 @@ describe('ReactDirectorsPage', () => {
     await waitFor(() =>
       expect($globalNotifications.get()).toEqual({ content: 'Director created', type: 'success' })
     )
-    await waitFor(() => expect(screen.queryByLabelText('Lastname')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByLabelText('Last Name')).not.toBeInTheDocument())
     expect($globalLoading.get()).toBe(false)
     expect($contextDirectorList.get().map(({ id }) => id)).toEqual([
       ...directorMocks.map(({ id }) => id),
@@ -199,7 +199,7 @@ describe('ReactDirectorsPage', () => {
 
     await user.click(screen.getByRole('button', { name: '+ New Director' }))
     await user.type(await screen.findByLabelText('Name'), 'Laurence')
-    await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+    await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
     await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
     await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
     await user.click(screen.getByRole('combobox'))
@@ -223,7 +223,7 @@ describe('ReactDirectorsPage', () => {
     )
     expect($globalLoading.get()).toBe(false)
     expect(screen.getByLabelText('Name')).toHaveValue('Laurence')
-    expect(screen.getByLabelText('Lastname')).toHaveValue('Fishburne')
+    expect(screen.getByLabelText('Last Name')).toHaveValue('Fishburne')
     expect($contextDirectorList.get()).toEqual(directorMocks)
   })
 
@@ -262,7 +262,7 @@ describe('ReactDirectorsPage', () => {
       )
     )
     await user.type(screen.getByLabelText('Name'), 'Laurence')
-    await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+    await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
     await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
     await user.type(screen.getByLabelText('Passed date'), '2020-01-15{enter}')
     await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
@@ -284,7 +284,7 @@ describe('ReactDirectorsPage', () => {
 
     await user.click(screen.getByRole('button', { name: '+ New Director' }))
     await user.type(await screen.findByLabelText('Name'), 'Laurence')
-    await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+    await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
     await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
     await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
     await user.click(screen.getByRole('combobox'))
@@ -333,17 +333,17 @@ describe('ReactDirectorsPage', () => {
 
     resolveView(new Response(JSON.stringify({ message: storedDirector }), { status: 200 }))
 
-    await screen.findByRole('dialog')
-    expect(screen.getByText('Stored name')).toBeInTheDocument()
-    expect($globalViewModal.get()?.content).toEqual({
-      ...storedDirector,
-      bornDate: new Date(storedDirector.bornDate),
-      deadDate: new Date(storedDirector.deadDate)
-    })
+    await screen.findByRole('dialog', { name: 'Director: Stored name Stored lastname' })
+    expect($globalViewModal.get()?.content).toEqual([
+      { label: 'Born date', value: new Date(storedDirector.bornDate) },
+      { label: 'Passed date', value: new Date(storedDirector.deadDate) },
+      { label: 'Gender', value: genderMocks[1].name },
+      { label: 'Countries', value: countryMocks.map(({ name }) => name).join(', ') }
+    ])
     expect($globalLoading.get()).toBe(false)
   })
 
-  it('keeps a missing passed date as null in the raw view modal content', async () => {
+  it('keeps a missing passed date as null in the view modal content', async () => {
     const user = userEvent.setup()
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ message: { ...directorMocks[0], deadDate: null } }))
@@ -353,7 +353,27 @@ describe('ReactDirectorsPage', () => {
     await clickFirstViewButton(user)
 
     await screen.findByRole('dialog')
-    expect($globalViewModal.get()?.content).toMatchObject({ deadDate: null })
+    expect($globalViewModal.get()?.content).toContainEqual({
+      label: 'Passed date',
+      value: null
+    })
+  })
+
+  it('opens the prefilled update form from the view modal Update button', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockImplementation(async () => Response.json({ message: directorMocks[0] }))
+    renderDirectorsPage(directorMocks)
+    await clickFirstViewButton(user)
+
+    const viewModal = await screen.findByRole('dialog', { name: 'Director: Lana Wachowski' })
+    await user.click(within(viewModal).getByRole('button', { name: COMMON_LABELS.UPDATE }))
+
+    expect(await screen.findByRole('heading', { name: 'Update director' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'Director: Lana Wachowski' })
+    ).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue(directorMocks[0].name)
+    expect($contextSelectedDirector.get()?.id).toBe(directorMocks[0].id)
   })
 
   it.each([
@@ -445,7 +465,7 @@ describe('ReactDirectorsPage', () => {
 
       const nameField = await screen.findByLabelText('Name')
       await waitFor(() => expect(nameField).toHaveValue('Stored name'))
-      expect(screen.getByLabelText('Lastname')).toHaveValue('Stored lastname')
+      expect(screen.getByLabelText('Last Name')).toHaveValue('Stored lastname')
       expect(screen.getByLabelText('Born date')).toHaveValue(toLocalDay(storedDirector.bornDate))
       expect(screen.getByLabelText('Passed date')).toHaveValue('')
       expect(screen.getByRole('radio', { name: genderMocks[1].name })).toBeChecked()
@@ -637,7 +657,7 @@ describe('ReactDirectorsPage', () => {
       await user.click(screen.getByRole('button', { name: '+ New Director' }))
       expect($contextSelectedDirector.get()).toBeNull()
       await user.type(await screen.findByLabelText('Name'), 'Laurence')
-      await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+      await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
       await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
       await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
       await user.click(screen.getByRole('combobox'))
@@ -774,7 +794,7 @@ describe('ReactDirectorsPage', () => {
 
       await user.click(screen.getByRole('button', { name: '+ New Director' }))
       await user.type(await screen.findByLabelText('Name'), 'Laurence')
-      await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+      await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
       await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
       await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
       await user.click(screen.getByRole('combobox'))

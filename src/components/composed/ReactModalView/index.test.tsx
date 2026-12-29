@@ -1,7 +1,8 @@
 import { $globalViewModal, callViewModal } from '@store/modals'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { COMMON_LABELS } from '@ts/constants'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReactModalView } from './index'
 
@@ -16,48 +17,46 @@ describe('ReactModalView', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('renders the modal title and one row per key/value pair in content', () => {
-    callViewModal({ content: { lastName: 'Reeves', name: 'Keanu' }, title: 'Actor details' })
-    render(<ReactModalView />)
-
-    expect(screen.getByText('Actor details')).toBeInTheDocument()
-    expect(screen.getByText('name:')).toBeInTheDocument()
-    expect(screen.getByText('Keanu')).toBeInTheDocument()
-    expect(screen.getByText('lastName:')).toBeInTheDocument()
-    expect(screen.getByText('Reeves')).toBeInTheDocument()
-  })
-
-  it('renders an array of named objects as their comma-joined names', () => {
+  it('renders the modal title and one row per content item, in the given order', () => {
     callViewModal({
-      content: { countries: [{ name: 'United States' }, { name: 'France' }] },
-      title: 'Movie details'
+      content: [
+        { label: 'Year of release', value: 1999 },
+        { label: 'Countries', value: 'France' }
+      ],
+      title: 'Movie: The Matrix'
     })
     render(<ReactModalView />)
 
-    expect(screen.getByText('countries:')).toBeInTheDocument()
-    expect(screen.getByText('United States, France')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Movie: The Matrix' })).toBeInTheDocument()
+    expect(screen.getAllByText(/:$/).map(({ textContent }) => textContent)).toEqual([
+      'Year of release:',
+      'Countries:'
+    ])
+    expect(screen.getByText('1999')).toBeInTheDocument()
+    expect(screen.getByText('France')).toBeInTheDocument()
   })
 
-  it('falls back to the string value of array items without a name', () => {
-    callViewModal({ content: { tags: ['a', 3, { id: 1 }, null] }, title: 'Tags' })
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['an empty string', '']
+  ])('renders %s as a dash', (_case, value) => {
+    callViewModal({ content: [{ label: 'Passed date', value }], title: 'Actor: Keanu Reeves' })
     render(<ReactModalView />)
 
-    expect(screen.getByText('a, 3, [object Object], null')).toBeInTheDocument()
+    expect(screen.getByText('-')).toBeInTheDocument()
   })
 
-  it('renders an empty array as an empty value', () => {
-    callViewModal({ content: { countries: [] }, title: 'Movie details' })
+  it('renders a zero as a value, not as empty', () => {
+    callViewModal({ content: [{ label: 'N of movies', value: 0 }], title: 'Genre: Sci-Fi' })
     render(<ReactModalView />)
 
-    const label = screen.getByText('countries:')
-    expect(label.closest('.ant-space')).toHaveTextContent(/^countries:$/)
-    expect(screen.queryByText('undefined')).not.toBeInTheDocument()
-    expect(screen.queryByText('[]')).not.toBeInTheDocument()
+    expect(screen.getByText('0')).toBeInTheDocument()
   })
 
   it('renders a Date as a locale date string', () => {
     const date = new Date('1999-03-31T12:00:00Z')
-    callViewModal({ content: { releaseDate: date }, title: 'Dates' })
+    callViewModal({ content: [{ label: 'Born date', value: date }], title: 'Dates' })
     render(<ReactModalView />)
 
     expect(screen.getByText(date.toLocaleDateString())).toBeInTheDocument()
@@ -65,11 +64,29 @@ describe('ReactModalView', () => {
 
   it('clears the view modal atom when the close button is clicked', async () => {
     const user = userEvent.setup()
-    callViewModal({ content: { name: 'Sci-Fi' } })
+    callViewModal({ content: [], title: 'Genre: Sci-Fi' })
     render(<ReactModalView />)
 
     await user.click(screen.getByRole('button', { name: 'Custom Close Button' }))
 
+    expect($globalViewModal.get()).toBeNull()
+  })
+  it('hides the Update button when there is no update action', () => {
+    callViewModal({ content: [], title: 'Genre: Sci-Fi' })
+    render(<ReactModalView />)
+
+    expect(screen.queryByRole('button', { name: COMMON_LABELS.UPDATE })).not.toBeInTheDocument()
+  })
+
+  it('closes itself and runs the update action when the Update button is clicked', async () => {
+    const user = userEvent.setup()
+    const onUpdate = vi.fn()
+    callViewModal({ content: [], onUpdate, title: 'Genre: Sci-Fi' })
+    render(<ReactModalView />)
+
+    await user.click(screen.getByRole('button', { name: COMMON_LABELS.UPDATE }))
+
+    expect(onUpdate).toHaveBeenCalledOnce()
     expect($globalViewModal.get()).toBeNull()
   })
 })

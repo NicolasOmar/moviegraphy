@@ -13,8 +13,18 @@ export interface FormModalModel<UserDefinedEntity, AlternativeEntity = object> e
   okText?: string
 }
 
-export interface ViewModalModel extends Omit<ConfirmModalModel, 'content'> {
-  content: object
+export interface ViewModalModel {
+  /** Rows to show, in order */
+  content: ViewModalRow[]
+  /** Opens the entity's update form. The `Update` button is only shown when provided */
+  onUpdate?: () => void
+  title: string
+}
+
+/** `value` is `unknown` as any entity field can be shown; the modal turns it into text */
+export interface ViewModalRow {
+  label: string
+  value: unknown
 }
 
 interface ConfirmModalModel {

@@ -110,7 +110,32 @@ describe('ReactActorsPage', () => {
     const viewButton = within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW })
     await user.click(viewButton)
 
-    expect($globalViewModal.get()?.content).toEqual(actorMocks[0])
+    const modal = screen.getByRole('dialog', { name: 'Actor: Keanu Reeves' })
+    expect($globalViewModal.get()?.content).toEqual([
+      { label: 'Born date', value: actorMocks[0].bornDate },
+      { label: 'Passed date', value: null },
+      { label: 'Gender', value: genderMocks[0].name },
+      { label: 'Countries', value: '' }
+    ])
+    expect(within(modal).queryByText(actorMocks[0].id)).not.toBeInTheDocument()
+    expect(within(modal).queryByText(actorMocks[0].userId)).not.toBeInTheDocument()
+  })
+
+  it('opens the prefilled update form from the view modal Update button', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockImplementation(async () => Response.json({ message: actorMocks[0] }))
+    renderActorsPage(actorMocks)
+    expect(await screen.findByText(actorMocks[0].name)).toBeInTheDocument()
+    const [firstRow] = screen.getAllByRole('row').slice(1)
+    await user.click(within(firstRow).getByRole('button', { name: COMMON_LABELS.VIEW }))
+
+    const viewModal = await screen.findByRole('dialog', { name: 'Actor: Keanu Reeves' })
+    await user.click(within(viewModal).getByRole('button', { name: COMMON_LABELS.UPDATE }))
+
+    expect(await screen.findByRole('heading', { name: 'Update actor' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Actor: Keanu Reeves' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue(actorMocks[0].name)
+    expect($contextSelectedActor.get()?.id).toBe(actorMocks[0].id)
   })
 
   it('filters the list by the search input and shows the no-search-results message when nothing matches', async () => {
@@ -151,7 +176,7 @@ describe('ReactActorsPage', () => {
 
     await user.click(screen.getByRole('button', { name: '+ New Actor' }))
     await user.type(await screen.findByLabelText('Name'), 'Laurence')
-    await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+    await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
     await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
     await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
     await user.click(screen.getByRole('combobox'))
@@ -174,7 +199,7 @@ describe('ReactActorsPage', () => {
     await waitFor(() =>
       expect($globalNotifications.get()).toEqual({ content: 'Actor created', type: 'success' })
     )
-    await waitFor(() => expect(screen.queryByLabelText('Lastname')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByLabelText('Last Name')).not.toBeInTheDocument())
     expect($globalLoading.get()).toBe(false)
     expect($contextActorList.get().map(({ id }) => id)).toEqual([
       ...actorMocks.map(({ id }) => id),
@@ -199,7 +224,7 @@ describe('ReactActorsPage', () => {
 
     await user.click(screen.getByRole('button', { name: '+ New Actor' }))
     await user.type(await screen.findByLabelText('Name'), 'Laurence')
-    await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+    await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
     await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
     await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
     await user.click(screen.getByRole('combobox'))
@@ -223,7 +248,7 @@ describe('ReactActorsPage', () => {
     )
     expect($globalLoading.get()).toBe(false)
     expect(screen.getByLabelText('Name')).toHaveValue('Laurence')
-    expect(screen.getByLabelText('Lastname')).toHaveValue('Fishburne')
+    expect(screen.getByLabelText('Last Name')).toHaveValue('Fishburne')
     expect($contextActorList.get()).toEqual(actorMocks)
   })
 
@@ -280,7 +305,7 @@ describe('ReactActorsPage', () => {
 
       const nameField = await screen.findByLabelText('Name')
       await waitFor(() => expect(nameField).toHaveValue(actorMocks[0].name))
-      expect(screen.getByLabelText('Lastname')).toHaveValue(actorMocks[0].lastName)
+      expect(screen.getByLabelText('Last Name')).toHaveValue(actorMocks[0].lastName)
       expect(screen.getByLabelText('Born date')).toHaveValue(toLocalDay(actorMocks[0].bornDate))
       expect(screen.getByRole('radio', { name: genderMocks[0].name })).toBeChecked()
       expect(screen.getByTitle(countryMocks[0].name)).toBeInTheDocument()
@@ -447,7 +472,7 @@ describe('ReactActorsPage', () => {
       await user.click(screen.getByRole('button', { name: '+ New Actor' }))
       expect($contextSelectedActor.get()).toBeNull()
       await user.type(await screen.findByLabelText('Name'), 'Laurence')
-      await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+      await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
       await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
       await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
       await user.click(screen.getByRole('combobox'))
@@ -574,7 +599,7 @@ describe('ReactActorsPage', () => {
 
       await user.click(screen.getByRole('button', { name: '+ New Actor' }))
       await user.type(await screen.findByLabelText('Name'), 'Laurence')
-      await user.type(screen.getByLabelText('Lastname'), 'Fishburne')
+      await user.type(screen.getByLabelText('Last Name'), 'Fishburne')
       await user.type(screen.getByLabelText('Born date'), '1961-07-30{enter}')
       await user.click(screen.getByRole('radio', { name: genderMocks[0].name }))
       await user.click(screen.getByRole('combobox'))

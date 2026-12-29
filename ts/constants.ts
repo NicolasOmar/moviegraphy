@@ -125,6 +125,7 @@ export enum COMMON_LABELS {
   NEW_BTN = 'Create a new one',
   OPTIONS = 'Options',
   SEARCH_BY_NAME = 'Search by name',
+  UPDATE = 'Update',
   VIEW = 'View'
 }
 
@@ -141,6 +142,18 @@ export enum DIRECTOR_SUCCESS_MESSAGES {
   CREATE = 'Director created',
   DELETE = 'Director deleted',
   UPDATE = 'Director updated'
+}
+
+/** Row labels of the view modals, worded as the tables' columns */
+export enum FIELD_LABELS {
+  BORN_DATE = 'Born date',
+  COUNTRIES = 'Countries',
+  DEAD_DATE = 'Passed date',
+  DESCRIPTION = 'Description',
+  GENDER = 'Gender',
+  GENRES = 'Genres',
+  MOVIES_AMOUNT = 'N of movies',
+  RELEASE_YEAR = 'Year of release'
 }
 
 /** Texts displayed on the genres page (title, create button and empty states) */
