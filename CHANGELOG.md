@@ -1,3 +1,9 @@
+# [1.22.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.21.0...v1.22.0) (2026-12-29)
+
+### Features
+
+* view modal information has been normalized ([ef28f53](https://github.com/NicolasOmar/moviegraphy/commit/ef28f533265f35d874c9012cf9022805cecc5d1c))
+
 # [1.21.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.20.0...v1.21.0) (2026-12-28)
 
 ### Features
