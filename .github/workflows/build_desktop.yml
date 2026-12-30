@@ -7,9 +7,6 @@ on:
         description: Release tag that receives the installers
         required: true
         type: string
-  # TEMPORARY (#99): trial build, saves the installers in the run instead of a release. Remove before merging
-  push:
-    branches: ["feature/generate-installers-as-version-artifacts"]
 
 jobs:
   build:
