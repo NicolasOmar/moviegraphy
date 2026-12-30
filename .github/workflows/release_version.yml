@@ -10,6 +10,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.semantic.outputs.tag }} # empty when there is no new version
     permissions:
       contents: write # to be able to publish a GitHub release
       issues: write # to be able to comment on released issues
@@ -25,7 +27,17 @@ jobs:
     - name: 3/4 | Install dependencies
       run: npm ci --ignore-scripts
     - name: 4/4 | Run Semantic Release script
+      id: semantic
       run: npm run publish
       env:
         NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  desktop:
+    needs: release
+    if: needs.release.outputs.tag != ''
+    permissions:
+      contents: write # to upload the installers to the release
+    uses: ./.github/workflows/build_desktop.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}

@@ -1,0 +1,72 @@
+name: Build desktop installers
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag that receives the installers
+        required: true
+        type: string
+  # TEMPORARY (#99): trial build, saves the installers in the run instead of a release. Remove before merging
+  push:
+    branches: ["feature/generate-installers-as-version-artifacts"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false # one failing system should not cancel the others
+      matrix:
+        include:
+          - os: macos-latest
+            args: --target universal-apple-darwin --bundles dmg
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - os: windows-latest
+          - os: ubuntu-22.04 # the oldest supported one, so the app also runs on newer distributions
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write # to upload the installers to the release
+    steps:
+      - name: 1/8 | Checkout repo
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - name: 2/8 | Setup Node environment
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+      - name: 3/8 | Setup Rust environment
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, the only branch that is safe to pin
+        with:
+          toolchain: stable
+          targets: ${{ matrix.targets }}
+      - name: 4/8 | Restore cached Rust build
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ./tauri -> target
+      - name: 5/8 | Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+      - name: 6/8 | Install dependencies
+        run: npm ci --ignore-scripts
+      # With `tagName`, tauri-action would replace the release notes with an empty text, so it gets the id instead
+      - name: 7/8 | Get release id
+        id: release
+        if: inputs.tag != ''
+        shell: bash
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+      - name: 8/8 | Build and upload installers
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ steps.release.outputs.id }}
+          args: ${{ matrix.args }}
+          uploadUpdaterJson: false
+          uploadWorkflowArtifacts: ${{ inputs.tag == '' }}
