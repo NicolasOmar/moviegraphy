@@ -1,3 +1,21 @@
+# [2.0.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.22.0...v2.0.0) (2026-12-30)
+
+### Bug Fixes
+
+* updating default icons for custom ones ([d17d290](https://github.com/NicolasOmar/moviegraphy/commit/d17d290bdb6c6cfd292872a12ef58d4d8e5dbf70))
+
+### chore
+
+* Merge pull request [#100](https://github.com/NicolasOmar/moviegraphy/issues/100)/[#99](https://github.com/NicolasOmar/moviegraphy/issues/99) from NicolasOmar/feature/generate-installers-as-version-artifacts ([65f61a2](https://github.com/NicolasOmar/moviegraphy/commit/65f61a27619ef7aef196ae5b85de3aba336192ac))
+
+### Features
+
+* generate desktop installers on each release ([2b55943](https://github.com/NicolasOmar/moviegraphy/commit/2b55943bbec1ad3e297c302a038f3781d90483d1))
+
+### BREAKING CHANGES
+
+* Generate installers as version artifacts.
+
 # [1.22.0](https://github.com/NicolasOmar/moviegraphy/compare/v1.21.0...v1.22.0) (2026-12-29)
 
 ### Features
