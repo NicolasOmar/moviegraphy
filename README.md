@@ -85,7 +85,7 @@ Also, I want to use this tool as a process to master several libraries, patterns
 Before cloning this repo, I recommend installing the following software:
 - [Node](https://nodejs.org/en/download/) `22.18.0` or newer 22.x, `24.11.0` or newer 24.x, or `26` and above, to install packages.
 - A [PostgreSQL instance](https://www.postgresql.org/download/) on your local machine or in a cloud service.
-- [Rust](https://www.rust-lang.org/tools/install) `1.92` or later for execution as a [Desktop App](#desktop-app-macos)
+- [Rust](https://www.rust-lang.org/tools/install) `1.92` or later to build the [Desktop App](#desktop-app)
 
 ## Setup
 After cloning the repo, install the Node packages in the project's root directory.
@@ -136,19 +136,30 @@ Once you install all the needed dependencies, simply execute
 npm start
 ```
 
-### Desktop app (macOS)
+### Desktop app
 Moviegraphy can also run in its own window, thanks to [Tauri](https://tauri.app/). The app opens the [deployed site](https://moviegraphy.netlify.app/), so it needs an internet connection.
 
-To work with it, you also need:
-- Xcode Command Line Tools: `xcode-select --install`
+#### Install it
+Download the installer for your system from the [latest release](https://github.com/NicolasOmar/moviegraphy/releases/latest). The installers are not signed with a paid certificate, so macOS and Windows show a warning the first time.
+
+| System | File | First time you open it |
+| --- | --- | --- |
+| macOS 13 or later (Intel and Apple Silicon) | `.dmg` | Drag the app to `Applications` and open it. When macOS blocks it, go to `System Settings > Privacy & Security` and select `Open Anyway` |
+| Windows (64-bit) | `.exe` | When SmartScreen blocks the installer, select `More info > Run anyway` |
+| Debian 12, Ubuntu 22.04 or later (64-bit) | `.deb` | Install it with `sudo apt install ./<file>.deb` |
+| Other Linux distributions (64-bit, glibc 2.35 or later) | `.AppImage` | Allow it to run with `chmod +x <file>.AppImage`, then open it. It may need FUSE 2 (`libfuse2`) |
+
+#### Build it
+You also need:
+- The [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system (on macOS, the Xcode Command Line Tools: `xcode-select --install`)
 - [Rust](https://www.rust-lang.org/tools/install) `1.92` or later
 
 | Script | What it does |
 | --- | --- |
 | `npm run tauri dev` | Starts the local site (same as `npm start`) and opens it in the desktop window |
-| `npm run tauri build` | Creates `tauri/target/release/bundle/macos/Moviegraphy.app`, which you can move to your `Applications` folder |
+| `npm run tauri build` | Creates the app and its installers for your system in `tauri/target/release/bundle` |
 
-> The app needs macOS 13 or later, and only runs on Macs with the same processor type (Apple Silicon or Intel) as the one that built it. It is not notarized by Apple, so any other Mac will ask you to allow it in `System Settings > Privacy & Security`.
+> A local build only runs on the same system and processor type as the computer that built it. The release installers are built by `.github/workflows/build_desktop.yml`.
 
 If the icon changes, edit `tauri/app-icon.svg` and run `npm run tauri icon tauri/app-icon.svg`. Keep only the files listed in `bundle.icon` at `tauri/tauri.conf.json`.
 
